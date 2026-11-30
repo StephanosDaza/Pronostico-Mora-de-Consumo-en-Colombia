@@ -3,6 +3,12 @@
 Trabajo final de Series de Tiempo Univariadas (UNAL Medellín, 2026-II).
 Esteban Daza Palomino, Juan David Garro Arboleda y Sara Jurado Giraldo.
 
+## Funciones de pronóstico para el H5
+
+`R/pronostico.R` genera pronósticos por origen con el modelo ARIMA con regresoras,
+ETS automático, Holt–Winters aditivo y naive estacional. La función usa la información
+hasta el origen y permite horizontes de uno a seis meses por el rezago de la tasa.
+
 ## Bases de datos
 
 | Base | Fuente | Identificador | Cobertura | Uso |
@@ -32,6 +38,10 @@ R/                    funciones propias
   integracion.R         diferencias candidatas y pruebas de raíz unitaria
   identificacion.R      tabla de ACF y PACF y búsqueda automática del SARIMA
   estimacion.R          estimación de los SARIMA, coeficientes, criterios y raíces
+  diagnostico.R         residuos, normalidad, Ljung-Box y ampliaciones del modelo
+  intervencion.R        rampas, ficticias y regresión con errores SARIMA
+  tasa.R                regresoras rezagadas y correlación preblanqueada
+  pronostico.R          validación mensual y piloto con cuatro modelos
 analisis/             scripts que se ejecutan, en orden
   01_construir_serie.R  serie, tasa, validación y características
   02_particion.R        paso 1 de la solución: muestra y fecha de corte
@@ -39,6 +49,9 @@ analisis/             scripts que se ejecutan, en orden
   04_integracion.R      paso 3 de la solución: orden de integración
   05_identificacion.R   paso 4 de la solución: identificación y modelos candidatos
   06_estimacion.R       paso 5 de la solución: estimación y selección
+  07_diagnostico.R      diagnóstico de los candidatos
+  08_intervencion.R     intervención por pandemia y estacionalidad fija
+  09_tasa.R             incorporación de tasa y selección del modelo final
 analisis_inicial.qmd  documento con el análisis exploratorio y la construcción del modelo (se renderiza a HTML)
 datos/crudos/         archivos originales que no se descargan por código
 datos/procesados/     salidas de los scripts (no se versionan)
@@ -58,6 +71,9 @@ source("analisis/03_transformacion.R", encoding = "UTF-8")
 source("analisis/04_integracion.R", encoding = "UTF-8")
 source("analisis/05_identificacion.R", encoding = "UTF-8")
 source("analisis/06_estimacion.R", encoding = "UTF-8")
+source("analisis/07_diagnostico.R", encoding = "UTF-8")
+source("analisis/08_intervencion.R", encoding = "UTF-8")
+source("analisis/09_tasa.R", encoding = "UTF-8")
 ```
 
 Después se abre `analisis_inicial.qmd` y se presiona **Render**. El documento lee los CSV de

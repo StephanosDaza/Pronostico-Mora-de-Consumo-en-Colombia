@@ -44,7 +44,8 @@ FORMAS_INTERVENCION <- list(
 # Devuelve: tabla con 11 columnas (mes_02 a mes_12) que valen 1 en su mes.
 ficticias_mensuales <- function(fecha) {
   m <- lubridate::month(fecha)
-  salida <- sapply(2:12, function(k) as.integer(m == k))
+  # outer conserva las once columnas incluso al pronosticar un único mes.
+  salida <- outer(m, 2:12, function(a, b) as.integer(a == b))
   colnames(salida) <- sprintf("mes_%02d", 2:12)
   tibble::as_tibble(salida)
 }

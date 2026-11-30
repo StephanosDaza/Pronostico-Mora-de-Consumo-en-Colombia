@@ -18,3 +18,7 @@ Guías Proyecto/
 *.pdf
 .gitkeep
 
+# Material local, exploraciones y pruebas
+/Lineamientos/
+/exploracion/
+/temp/

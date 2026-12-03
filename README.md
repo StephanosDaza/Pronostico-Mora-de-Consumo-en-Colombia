@@ -52,7 +52,11 @@ analisis/             scripts que se ejecutan, en orden
   07_diagnostico.R      diagnóstico de los candidatos
   08_intervencion.R     intervención por pandemia y estacionalidad fija
   09_tasa.R             incorporación de tasa y selección del modelo final
-analisis_inicial.qmd  documento con el análisis exploratorio y la construcción del modelo (se renderiza a HTML)
+  10_origen_movil.R     pronósticos fuera de muestra y escalador del MASE
+  11_bootstrap_arima.R  cobertura y ancho de las bandas gaussianas y bootstrap
+  12_diebold_mariano.R  comparación con ETS y naive estacional
+  13_sensibilidad.R     sensibilidad a ventanas y a tramos de evaluación
+analisis_inicial.qmd  análisis exploratorio, construcción y validación del modelo
 datos/crudos/         archivos originales que no se descargan por código
 datos/procesados/     salidas de los scripts (no se versionan)
 figuras/              figuras de los scripts (no se versionan)
@@ -60,7 +64,7 @@ figuras/              figuras de los scripts (no se versionan)
 
 ## Ejecución
 
-Abrir `proyecto_mora.Rproj` en RStudio y, en la consola:
+Abrir el directorio raíz del repositorio en RStudio y ejecutar en la consola:
 
 ```r
 install.packages(c("dplyr", "tidyr", "purrr", "readr", "readxl", "lubridate", "tibble", "ggplot2", "knitr", "rmarkdown",
@@ -74,11 +78,18 @@ source("analisis/06_estimacion.R", encoding = "UTF-8")
 source("analisis/07_diagnostico.R", encoding = "UTF-8")
 source("analisis/08_intervencion.R", encoding = "UTF-8")
 source("analisis/09_tasa.R", encoding = "UTF-8")
+source("analisis/10_origen_movil.R", encoding = "UTF-8")
+source("analisis/11_bootstrap_arima.R", encoding = "UTF-8")
+source("analisis/12_diebold_mariano.R", encoding = "UTF-8")
+source("analisis/13_sensibilidad.R", encoding = "UTF-8")
 ```
 
 Después se abre `analisis_inicial.qmd` y se presiona **Render**. El documento lee los CSV de
 `datos/procesados/` y las figuras de `figuras/modelo/`, así que hay que haber corrido antes todos los
 scripts. Sale `analisis_inicial.html`, un solo archivo que se puede abrir en cualquier navegador.
+Los scripts 10–13 regeneran los CSV del H5 en `datos/procesados/h5/` para la configuración
+del informe (25 orígenes y seis horizontes). Si ya existen los insumos locales de los scripts
+01–09, se pueden ejecutar los pasos 10–13 directamente.
 
 El script 01 descarga los datos de la API (`usar_api <- TRUE`). Si la API no responde, se
 pueden exportar los CSV desde el portal de datos.gov.co, guardarlos en `datos/crudos/` con los

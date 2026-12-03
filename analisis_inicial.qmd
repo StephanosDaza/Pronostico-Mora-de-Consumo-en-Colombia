@@ -1,6 +1,6 @@
 ---
 title: "Proyecto Índice de mora de la cartera de consumo"
-subtitle: "Análisis Exploratorio y Construcción del Modelo"
+subtitle: "Análisis Exploratorio, Construcción y Validación del Modelo"
 author:
   - Esteban Daza Palomino
   - Juan David Garro Arboleda
@@ -29,8 +29,9 @@ execute:
 #| label: preparacion
 #| include: false
 
-# Antes de renderizar hay que correr los scripts de analisis/ en orden (01 a 09),
+# Antes de renderizar hay que correr los scripts de analisis/ en orden (01 a 13),
 # que dejan los CSV en datos/procesados/ y las figuras en figuras/modelo/
+# Las salidas del H5 se regeneran en datos/procesados/h5/.
 
 library(dplyr)
 library(ggplot2)
@@ -564,6 +565,91 @@ normalidad importa porque los intervalos gaussianos la suponen.
 significativo y el AICc no mejora, el modelo original basta (Box et al., 2015, sección 8.1).
 
 
+## Prueba de Diebold–Mariano {#prueba-diebold-mariano}
+
+La prueba de Diebold y Mariano (1995) compara la precisión de dos métodos de pronóstico
+fuera de muestra para un horizonte fijo. La comparación usa pares de pronósticos hechos
+desde el mismo origen y para la misma observación.
+
+**Errores y función de pérdida.** Para los métodos $A$ y $B$, sean
+$e_{A,t,h}=y_{t+h}-\widehat y^{(A)}_{t+h\mid t}$ y
+$e_{B,t,h}=y_{t+h}-\widehat y^{(B)}_{t+h\mid t}$. En este trabajo usamos pérdida
+cuadrática, que da más peso a los errores grandes. Si $\mathcal O$ contiene los $n$
+orígenes evaluados, la diferencia de pérdidas por origen y su promedio son
+
+$$
+d_{t,h}=e_{A,t,h}^{\,2}-e_{B,t,h}^{\,2},
+\qquad
+\overline d_h=\frac{1}{n}\sum_{t\in\mathcal O} d_{t,h}.
+$$
+
+Un valor negativo de $\overline d_h$ indica que $A$ tuvo menor pérdida cuadrática media
+en la muestra. La diferencia es equivalente a restar los cuadrados de ambos RMSE.
+
+**Hipótesis.** El contraste bilateral pregunta si la pérdida esperada difiere entre
+los métodos en cualquiera de los dos sentidos.
+
+$$
+H_0:\ \mathbb E[d_{t,h}]=0
+\qquad \text{frente a} \qquad
+H_1:\ \mathbb E[d_{t,h}]\ne 0.
+$$
+
+**Dependencia entre orígenes.** Los pronósticos a $h$ pasos desde orígenes consecutivos
+comparten $h-1$ meses de su trayectoria futura. Esto puede generar autocorrelación en la
+serie de diferencias de pérdida. Para estimar la varianza de $\overline d_h$ usamos
+autocovarianzas muestrales de esa serie, con ponderaciones de Bartlett hasta el
+rezago $h-1$. Si $\widehat\gamma_h(k)$ es la autocovarianza al rezago $k$, entonces
+
+$$
+\widehat{\operatorname{Var}}(\overline d_h)
+=\frac{1}{n}\left[
+\widehat\gamma_h(0)
++2\sum_{k=1}^{h-1}\left(1-\frac{k}{h}\right)\widehat\gamma_h(k)
+\right].
+$$
+
+La prueba se apoya en que las diferencias de pérdida sean estacionarias en covarianza y
+tengan dependencia de corto alcance. El truncamiento en $h-1$ toma el solapamiento como
+referencia para la dependencia. A un paso se usa solo la varianza de las diferencias.
+
+**Estadístico y regla de decisión.** El estadístico mide cuántos errores estándar separan
+$\overline d_h$ de cero. Para muestras pequeñas usamos la corrección de Harvey,
+Leybourne y Newbold (1997).
+
+$$
+\mathrm{DM}_h=\frac{\overline d_h}
+{\sqrt{\widehat{\operatorname{Var}}(\overline d_h)}},
+\qquad
+\mathrm{DM}^{*}_h
+=\sqrt{\frac{n+1-2h+h(h-1)/n}{n}}\,\mathrm{DM}_h.
+$$
+
+El valor $p$ bilateral se obtiene comparando $|\mathrm{DM}^{*}_h|$ con una distribución
+$t$ de Student de $n-1$ grados de libertad. Un valor $p$ inferior al nivel de
+significancia aporta evidencia de una diferencia en la pérdida esperada. El signo del
+estadístico indica la dirección. Un valor $p$ alto deja abierta la comparación,
+especialmente cuando el número de orígenes es pequeño.
+
+### Ajuste de Holm {#ajuste-de-holm}
+
+El ajuste de Holm (1979) se aplica a los valores $p$ de
+los contrastes individuales y permite decidir qué hipótesis rechazar al considerar la
+familia completa. Controla, al nivel $\alpha$, la probabilidad de rechazar al menos
+una hipótesis nula verdadera en la familia, incluso si las pruebas están relacionadas.
+
+Si se tienen $m$ pruebas, ordenamos sus valores $p$ de menor a mayor, $p_{(1)},\dots,p_{(m)}$.
+En el paso $i$, rechazamos la hipótesis correspondiente si
+
+$$
+p_{(i)}\leq\frac{\alpha}{m-i+1}.
+$$
+
+El procedimiento se detiene en el primer paso que supera ese umbral. Esa hipótesis y las
+siguientes quedan sin rechazar. La misma decisión se puede expresar mediante valores $p$
+ajustados y compararlos con $\alpha$. En este trabajo usamos una familia de $m=12$
+contrastes, uno por cada combinación de los seis horizontes y los dos referentes.
+
 ## Referencias del Marco
 
 - Box, G. E. P. y Cox, D. R. (1964). An analysis of transformations. *Journal of the Royal Statistical Society, Series B*, 26(2), 211–252.
@@ -573,7 +659,10 @@ significativo y el AICc no mejora, el modelo original basta (Box et al., 2015, s
 - Canova, F. y Hansen, B. E. (1995). Are seasonal patterns constant over time? A test for seasonal stability. *Journal of Business & Economic Statistics*, 13(3), 237–252.
 - Cryer, J. D. y Chan, K.-S. (2008). *Time Series Analysis with Applications in R* (2.ª ed.). Springer.
 - Dickey, D. A. y Fuller, W. A. (1979). Distribution of the estimators for autoregressive time series with a unit root. *Journal of the American Statistical Association*, 74(366), 427–431.
+- Diebold, F. X. y Mariano, R. S. (1995). Comparing predictive accuracy. *Journal of Business & Economic Statistics*, 13(3), 253–263. <https://doi.org/10.1080/07350015.1995.10524599>
 - Guerrero, V. M. (1993). Time-series analysis supported by power transformations. *Journal of Forecasting*, 12(1), 37–48.
+- Harvey, D., Leybourne, S. y Newbold, P. (1997). Testing the equality of prediction mean squared errors. *International Journal of Forecasting*, 13(2), 281–291. <https://doi.org/10.1016/S0169-2070(96)00719-4>
+- Holm, S. (1979). A simple sequentially rejective multiple test procedure. *Scandinavian Journal of Statistics*, 6(2), 65–70. <https://www.jstor.org/stable/4615733>
 - Hurvich, C. M. y Tsai, C.-L. (1989). Regression and time series model selection in small samples. *Biometrika*, 76(2), 297–307.
 - Hyndman, R. J. y Athanasopoulos, G. (2021). *Forecasting: Principles and Practice* (3.ª ed.). OTexts. <https://otexts.com/fpp3/>
 - Hyndman, R. J. y Khandakar, Y. (2008). Automatic time series forecasting: the forecast package for R. *Journal of Statistical Software*, 27(3), 1–22.
@@ -1348,4 +1437,284 @@ knitr::include_graphics("figuras/modelo/acf_residuos_tasa.png")
 Con esto queda construido el modelo que pasa a la validación: un ARIMA(1,1,0) con variables
 ficticias por mes, la rampa de caída y el rebote corto para los alivios y la tasa de interés
 promedio de tres meses con seis meses de rezago. Todas sus decisiones se tomaron con la muestra de
-entrenamiento, y los datos de 2024 a 2026 todavía no se han usado.
+entrenamiento inicial. Los datos posteriores a diciembre de 2023 se incorporan al avanzar los
+orígenes de la evaluación, según el procedimiento de la siguiente sección.
+
+# Validación del Pronóstico
+
+```{r}
+#| label: preparacion-h5
+#| include: false
+
+# Salidas de los scripts de validación (10 a 13).
+leer_h5 <- function(carpeta, archivo) {
+  readr::read_csv(file.path("datos", "procesados", "h5", carpeta, archivo), show_col_types = FALSE)
+}
+rendimiento_h5 <- leer_h5("sensibilidad_h5", "metricas_por_ventana.csv")
+precision_h5 <- filter(rendimiento_h5, ventana == "Creciente")
+tramos_h5 <- leer_h5("sensibilidad_h5", "metricas_por_tramo.csv")
+intervalos_h5 <- leer_h5("bootstrap_arima_h5", "cobertura_y_ancho.csv")
+dm_h5 <- leer_h5("diebold_mariano_h5", "resultados.csv")
+origenes_h5 <- leer_h5("origen_movil_h5", "auditoria_origenes.csv")
+
+arima_h5 <- "Modelo final"
+h_principal_h5 <- max(precision_h5$horizonte)
+n_h5 <- nrow(origenes_h5)
+stopifnot(n_h5 == N_ORIGENES, h_principal_h5 == HORIZONTE,
+          min(origenes_h5$origen) == particion$primer_origen,
+          max(origenes_h5$origen) == particion$ultimo_origen,
+          all(precision_h5$n == n_h5), all(intervalos_h5$n == n_h5), all(dm_h5$n_pares == n_h5))
+p6_h5 <- filter(precision_h5, horizonte == h_principal_h5)
+dm6_h5 <- filter(dm_h5, horizonte == h_principal_h5)
+rmse_h5 <- function(nombre, h) precision_h5$rmse[precision_h5$modelo == nombre &
+                                                  precision_h5$horizonte == h]
+rmse6_h5 <- function(nombre) rmse_h5(nombre, h_principal_h5)
+naive6_h5 <- leer_h5("origen_movil_h5", "pronosticos.csv") |>
+  filter(modelo == "Naive estacional", horizonte == h_principal_h5)
+nombre_h5 <- function(x) recode(x, "Modelo final" = "ARIMA con regresoras", "ETS" = "ETS automático")
+fila_h5 <- function(datos, grupo, nombre, modelo = arima_h5) {
+  filter(datos, horizonte == h_principal_h5, .data[[grupo]] == nombre, .data$modelo == .env$modelo)
+}
+fija6_h5 <- fila_h5(rendimiento_h5, "ventana", "Fija de 84 meses")
+```
+
+El ARIMA con regresoras obtiene el menor RMSE y MASE en los seis horizontes. A seis meses, su RMSE es
+de `r num(rmse6_h5(arima_h5), 3)` puntos porcentuales, frente a
+`r num(rmse6_h5("ETS"), 3)` de ETS y `r num(rmse6_h5("Naive estacional"), 3)` del naive estacional.
+En la prueba individual, la ventaja se distingue del ruido muestral frente al naive estacional,
+mientras que frente a ETS la evidencia es insuficiente.
+
+## Origen Móvil y Precisión
+
+Usamos `r n_h5` orígenes mensuales, de `r mes_anio(min(origenes_h5$origen))` a
+`r mes_anio(max(origenes_h5$origen))`. En cada uno ampliamos el entrenamiento un mes,
+reestimamos el ARIMA con la estructura ya elegida y pronosticamos los seis meses siguientes.
+ETS se selecciona y ajusta en cada origen, y el naive estacional repite el valor del mismo mes
+del año anterior. Los tres se evalúan en las mismas fechas. Para la covariable suponemos que
+la tasa del mes del origen ya está disponible.
+
+En el primer origen, diciembre de 2023, se estima con los datos desde enero de 2015 y se
+pronostica de enero a junio de 2024. Al pasar a enero de 2024, se incorpora la mora observada
+de enero y se pronostica de febrero a julio. Así, junio de 2024 se evalúa como un pronóstico
+a seis meses desde diciembre y a cinco desde enero. Cada horizonte reúne 25 observaciones
+por modelo. En el ARIMA se conservan el orden, las variables mensuales, las rampas y los
+rezagos de la tasa elegidos con el entrenamiento inicial. Sus coeficientes se vuelven a
+estimar al avanzar el origen.
+
+Sea $e_{t,h}=y_{t+h}-\widehat y_{t+h\mid t}$ el error de un modelo a $h$ meses desde el
+origen $t$, y sea $\mathcal O$ el conjunto de orígenes. Calculamos ambas métricas por horizonte:
+
+$$
+\mathrm{RMSE}_h=\sqrt{\frac{1}{|\mathcal O|}\sum_{t\in\mathcal O}e_{t,h}^{\,2}},
+\qquad
+\mathrm{MASE}_h=\frac{1}{|\mathcal O|}\sum_{t\in\mathcal O}\frac{|e_{t,h}|}{s_t}.
+$$
+
+Si el entrenamiento disponible en $t$ empieza en el mes $a_t$ y contiene $n_t$ observaciones,
+el escalador estacional es
+$s_t=(n_t-12)^{-1}\sum_{j=a_t+12}^{t}|y_j-y_{j-12}|$.
+Es el error absoluto medio que resulta de repetir el dato de doce meses atrás dentro del
+entrenamiento. El escalador se vuelve a calcular en cada origen y es común a los tres modelos.
+El MASE es adimensional y el RMSE se expresa en puntos porcentuales.
+
+```{r}
+#| label: fig-precision-h5
+#| fig-cap: "RMSE y MASE por horizonte en la evaluación de origen móvil."
+
+precision_h5 |>
+  select(modelo, horizonte, RMSE = rmse, MASE = mase) |>
+  tidyr::pivot_longer(c(RMSE, MASE), names_to = "medida", values_to = "error") |>
+  mutate(modelo = nombre_h5(modelo)) |>
+  ggplot(aes(horizonte, error, colour = modelo)) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.8) +
+  facet_wrap(~ medida, scales = "free_y") +
+  scale_x_continuous(breaks = seq_len(h_principal_h5)) +
+  scale_colour_manual(values = c("ARIMA con regresoras" = azul, "ETS automático" = naranja,
+                                 "Naive estacional" = "grey45")) +
+  labs(x = "Meses de anticipación", y = NULL, colour = NULL) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "top", panel.grid.minor = element_blank())
+```
+
+El RMSE y el MASE del ARIMA y de ETS aumentan en cada paso del horizonte. En RMSE, el
+mayor aumento del ARIMA se da de tres a cuatro meses y es de
+`r num(rmse_h5(arima_h5, 4) - rmse_h5(arima_h5, 3), 3)` puntos porcentuales. En ETS, el
+mayor aumento ocurre de cinco a seis meses y es de
+`r num(rmse_h5("ETS", 6) - rmse_h5("ETS", 5), 3)` puntos. Las curvas mantienen el mismo
+orden en ambas métricas. La diferencia de RMSE entre el ARIMA y ETS pasa de
+`r num(rmse_h5("ETS", 1) - rmse_h5(arima_h5, 1), 3)` puntos a un mes a
+`r num(rmse6_h5("ETS") - rmse6_h5(arima_h5), 3)` a seis meses.
+
+El naive estacional muestra una curva casi plana. Su RMSE baja levemente hasta cuatro
+meses y luego vuelve a subir, siempre por encima de 1,5 puntos porcentuales. Al repetir
+el valor del mismo mes del año anterior, queda por encima de la mora observada en
+`r sum(naive6_h5$pronostico > naive6_h5$observado)` de los
+`r nrow(naive6_h5)` pronósticos a seis meses. En ese horizonte, su error refleja en buena
+parte que los niveles observados fueron más bajos que los de un año atrás.
+
+## Intervalos de Pronóstico
+
+**Banda gaussiana.** Sea $\widehat\sigma_{a,t}^{\,2}$ la varianza de las innovaciones
+estimada al ajustar el ARIMA en el origen $t$. En el ARIMA(1,1,0), una innovación que entra
+$k$ pasos antes del mes pronosticado tiene un peso acumulado de
+$1+\widehat\phi_t+\cdots+\widehat\phi_t^{\,k}$ en el nivel. Bajo el supuesto de innovaciones
+no correlacionadas, la desviación estándar del error y los límites de la banda son
+
+$$
+\widehat\sigma_{t,h}
+=\widehat\sigma_{a,t}\sqrt{\sum_{k=0}^{h-1}
+\left(\sum_{j=0}^{k}\widehat\phi_t^{\,j}\right)^2},
+\qquad
+I^{\mathrm G}_{t,h}(1-\alpha)
+=\left[\widehat y_{t+h\mid t}-z_{1-\alpha/2}\widehat\sigma_{t,h},\
+       \widehat y_{t+h\mid t}+z_{1-\alpha/2}\widehat\sigma_{t,h}\right].
+$$
+
+A un mes, $\widehat\sigma_{t,1}=\widehat\sigma_{a,t}$. A dos meses, la innovación del primer
+mes pesa $1+\widehat\phi_t$ y la del segundo pesa 1. El multiplicador $z_{1-\alpha/2}$ es
+1,282 para el 80 % y 1,960 para el 95 %. La desviación se calcula con el ajuste de cada
+origen. Los 25 orígenes se usan después para evaluar la cobertura.
+
+La suma de pesos al cuadrado es la expresión general de la varianza de pronóstico ARIMA
+(Box et al., 2015, cap. 5). Aquí la particularizamos al ARIMA(1,1,0) al acumular los pesos
+del AR(1) en diferencias. Para la construcción de los límites normales, véase también
+[Hyndman y Athanasopoulos (2021, §9.8)](https://otexts.com/fpp3/arima-forecasting.html).
+
+**Banda bootstrap.** En cada origen simulamos 5.000 trayectorias de seis meses. Para cada
+trayectoria sorteamos seis residuos centrados del entrenamiento con reemplazo, uno por mes.
+
+En una trayectoria simulada, $\varepsilon_h^*$ es el residuo sorteado para el paso $h$ y
+$u_h^*$ es el desvío que induce en la primera diferencia. En nuestro ARIMA(1,1,0), con
+$u_0^*=0$, la actualización y el pronóstico simulado son
+
+$$
+u_h^*=\widehat\phi_t u_{h-1}^*+\varepsilon_h^*,
+\qquad
+y_{t+h}^*=\widehat y_{t+h\mid t}+\sum_{j=1}^{h}u_j^*.
+$$
+
+Así obtenemos 5.000 valores simulados de la mora para cada horizonte. Para construir la
+banda al horizonte $h$, tomamos el cuantil empírico $Q^*_{t,h}(p)$ de orden $p$ de los
+5.000 niveles simulados para ese mes. Los límites son
+
+$$
+I^{\mathrm B}_{t,h}(1-\alpha)
+=\left[Q^*_{t,h}(\alpha/2),\ Q^*_{t,h}(1-\alpha/2)\right].
+$$
+
+Así, para la banda del 80 % usamos los percentiles 10 y 90, y para la del 95 % usamos
+los percentiles 2,5 y 97,5. Después comparamos el valor observado con los límites para
+evaluar la cobertura. El remuestreo de residuos y el cálculo de percentiles por horizonte
+siguen el procedimiento descrito por
+[Hyndman y Athanasopoulos (2021, §5.5)](https://otexts.com/fpp3/prediction-intervals.html),
+aplicado aquí a la dinámica del ARIMA ajustado.
+
+Ambas bandas son condicionales a los parámetros estimados y a las regresoras. El diagnóstico
+inicial no rechaza normalidad, pero detecta autocorrelación en el contraste de Ljung–Box a 36
+rezagos. El bootstrap usado supone que podemos remuestrear los residuos de forma independiente.
+Medimos la cobertura como la proporción de valores observados dentro de sus respectivos
+intervalos y el ancho medio como el promedio de la diferencia entre sus límites.
+
+```{r}
+#| label: tabla-intervalos-h5
+
+intervalos_h5 |>
+  transmute(Horizonte = horizonte, nivel,
+            gauss = paste0(gauss_cobertura_pct, " % (", num(gauss_ancho_medio_pp, 3), ")"),
+            boot = paste0(boot_cobertura_pct, " % (", num(boot_ancho_medio_pp, 3), ")")) |>
+  tidyr::pivot_wider(names_from = nivel, values_from = c(gauss, boot)) |>
+  arrange(Horizonte) |>
+  select(`Horizonte (meses)` = Horizonte, `Gaussiano 80 %` = gauss_80,
+         `Bootstrap 80 %` = boot_80, `Gaussiano 95 %` = gauss_95,
+         `Bootstrap 95 %` = boot_95) |>
+  knitr::kable(align = "rcccc",
+    caption = "Intervalos del ARIMA por horizonte. Cada celda muestra la cobertura observada y, entre paréntesis, el ancho medio en puntos porcentuales. Hay 25 orígenes por horizonte.")
+```
+
+El bootstrap produce bandas más estrechas en los seis horizontes. Al 80 %, esa reducción
+viene acompañada de menor cobertura. A seis meses, la banda gaussiana incluye 19 de
+los 25 observados y la bootstrap incluye 18. Al 95 %, ambos métodos cubren todos los
+observados de dos a seis meses. Con 25 orígenes por horizonte, cada acierto cambia la
+cobertura en cuatro puntos porcentuales.
+
+## Comparación con los Referentes
+
+Aplicamos la [prueba bilateral de Diebold–Mariano](#prueba-diebold-mariano) al ARIMA
+frente a ETS y al naive estacional, con 25 pares de errores fuera de muestra por horizonte.
+Son comparaciones no anidadas: ni ETS ni el naive estacional se obtienen al restringir
+los parámetros del ARIMA ajustado.
+Tomamos el ARIMA como método $A$, de modo que un estadístico negativo indica menor
+pérdida media observada para ese modelo. A seis meses se usan cinco rezagos en el estimador
+de Bartlett. La columna de rechazo usa el valor $p$ individual. La última columna muestra
+el [ajuste de Holm](#ajuste-de-holm) para las doce comparaciones.
+
+```{r}
+#| label: tabla-dm-h5
+
+formato_p_h5 <- function(p) {
+  if_else(p < 0.001, formatC(p, format = "f", digits = 8, decimal.mark = ","), num(p, 3))
+}
+
+dm_h5 |>
+  arrange(horizonte, referente) |>
+  transmute(`Horizonte (meses)` = horizonte, Referente = nombre_h5(referente),
+            DM = num(dm, 2), `Valor p` = formato_p_h5(valor_p),
+            `¿Rechaza H₀ al 5 %?` = if_else(valor_p < 0.05, "Sí", "No"),
+            `Valor p (Holm)` = formato_p_h5(valor_p_holm_12)) |>
+  knitr::kable(align = "rlrrcr",
+    caption = "Prueba bilateral de Diebold–Mariano frente al ARIMA. La decisión se basa en el valor p individual.")
+```
+
+El menor RMSE frente a ETS a seis meses va acompañado de un valor p de
+`r num(dm6_h5$valor_p[dm6_h5$referente == "ETS"], 3)`. Con estos datos, la prueba deja
+incierta la diferencia en pérdida esperada. El mismo resultado se mantiene en los demás
+horizontes al 5 %. Con 25 orígenes por horizonte, la prueba tiene poca potencia para detectar
+diferencias pequeñas, así que no rechazar $H_0$ deja abierta la comparación. Frente al
+naive estacional, las seis pruebas individuales favorecen al
+ARIMA con valores p inferiores a
+0,05. Si se consideran las doce pruebas como una sola familia y se aplica Holm, la evidencia
+frente al naive estacional se mantiene hasta cuatro meses. A seis meses su valor p ajustado
+es `r num(dm6_h5$valor_p_holm_12[dm6_h5$referente == "Naive estacional"], 3)`.
+El contraste frente al naive estacional a seis meses rechaza la igualdad de pérdida al
+5 % cuando se evalúa por separado. Al aplicar Holm a las doce comparaciones, el mismo
+contraste queda sin rechazar.
+
+## Sensibilidad
+
+Primero repetimos la evaluación con una ventana fija de 84 meses en los mismos 25 orígenes.
+Todas las ventanas conservan la caída y el rebote de 2020, así que las dos rampas permanecen
+en el modelo y sus coeficientes se reestiman. Luego separamos la evaluación de la ventana
+creciente en los primeros 13 orígenes y los últimos 12, usando los pronósticos ya obtenidos.
+El primer tramo abarca los orígenes de diciembre de 2023 a diciembre de 2024 y el segundo,
+los de enero a diciembre de 2025. La división se hace por origen, de modo que un pronóstico
+salido en diciembre de 2024 se cuenta en el primer tramo aunque su fecha objetivo sea de 2025.
+
+```{r}
+#| label: tabla-sensibilidad-h5
+
+bind_rows(
+  filter(rendimiento_h5, horizonte == h_principal_h5) |> rename(Configuración = ventana),
+  filter(tramos_h5, horizonte == h_principal_h5) |> rename(Configuración = tramo)
+) |>
+  transmute(Configuración, Orígenes = n, Modelo = nombre_h5(modelo),
+            medidas = paste(num(rmse, 3), num(mase, 3), sep = " / ")) |>
+  mutate(Configuración = factor(Configuración,
+    levels = c("Creciente", "Fija de 84 meses", "Primeros 13", "Últimos 12"))) |>
+  tidyr::pivot_wider(names_from = Modelo, values_from = medidas) |>
+  arrange(Configuración) |>
+  select(Configuración, Orígenes, `ARIMA con regresoras`, `ETS automático`, `Naive estacional`) |>
+  knitr::kable(caption = "Sensibilidad a seis meses. Cada celda presenta RMSE / MASE.")
+```
+
+Con la ventana fija, el RMSE del ARIMA cambia poco. Parte de la caída del MASE corresponde al
+cambio de denominador: al aplicar el escalador de la ventana creciente a ambas, el MASE del
+ARIMA pasa de `r num(p6_h5$mase[p6_h5$modelo == arima_h5], 3)` a
+`r num(fija6_h5$mase_escala_creciente, 3)`. El ARIMA conserva el menor RMSE y MASE en
+ambos tramos, aunque su ventaja sobre ETS se reduce en el segundo. A seis meses, la diferencia
+de RMSE a favor del ARIMA pasa de
+`r num(fila_h5(tramos_h5, "tramo", "Primeros 13", "ETS")$rmse - fila_h5(tramos_h5, "tramo", "Primeros 13")$rmse, 3)`
+a `r num(fila_h5(tramos_h5, "tramo", "Últimos 12", "ETS")$rmse - fila_h5(tramos_h5, "tramo", "Últimos 12")$rmse, 3)`
+puntos porcentuales. El orden se mantiene en las configuraciones evaluadas, mientras que
+la magnitud de la ventaja depende del tramo. La comparación es descriptiva y se basa en
+13 y 12 orígenes, respectivamente.

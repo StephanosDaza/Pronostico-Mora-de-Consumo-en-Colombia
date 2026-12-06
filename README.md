@@ -25,6 +25,8 @@ calidad de cartera no tienen API; están en `datos/crudos/` y se descargaron de
 ## Estructura
 
 ```
+ejecutar-todo.R       restaura dependencias, ejecuta el análisis y renderiza el informe
+renv.lock             versiones de R y de los paquetes del proyecto
 R/                    funciones propias
   descarga.R            descarga de datos.gov.co
   construccion.R        índice de mora de consumo y tasa mensual
@@ -64,32 +66,20 @@ figuras/              figuras de los scripts (no se versionan)
 
 ## Ejecución
 
-Abrir el directorio raíz del repositorio en RStudio y ejecutar en la consola:
+Instala R (el archivo `renv.lock` registra R 4.4.2) y Quarto CLI. Asegúrate de que
+`Rscript` y `quarto` estén disponibles en la terminal. Si Quarto no está en el `PATH`,
+configura `QUARTO_PATH` con la ruta completa a su ejecutable. Ejecuta el siguiente comando
+desde la raíz del repositorio.
 
-```r
-install.packages(c("dplyr", "tidyr", "purrr", "readr", "readxl", "lubridate", "tibble", "ggplot2", "knitr", "rmarkdown",
-                   "tsibble", "fable", "feasts", "fabletools", "urca", "forecast", "uroot"))
-source("analisis/01_construir_serie.R", encoding = "UTF-8")
-source("analisis/02_particion.R", encoding = "UTF-8")
-source("analisis/03_transformacion.R", encoding = "UTF-8")
-source("analisis/04_integracion.R", encoding = "UTF-8")
-source("analisis/05_identificacion.R", encoding = "UTF-8")
-source("analisis/06_estimacion.R", encoding = "UTF-8")
-source("analisis/07_diagnostico.R", encoding = "UTF-8")
-source("analisis/08_intervencion.R", encoding = "UTF-8")
-source("analisis/09_tasa.R", encoding = "UTF-8")
-source("analisis/10_origen_movil.R", encoding = "UTF-8")
-source("analisis/11_bootstrap_arima.R", encoding = "UTF-8")
-source("analisis/12_diebold_mariano.R", encoding = "UTF-8")
-source("analisis/13_sensibilidad.R", encoding = "UTF-8")
+```sh
+Rscript ejecutar-todo.R
 ```
 
-Después se abre `analisis_inicial.qmd` y se presiona **Render**. El documento lee los CSV de
-`datos/procesados/` y las figuras de `figuras/modelo/`, así que hay que haber corrido antes todos los
-scripts. Sale `analisis_inicial.html`, un solo archivo que se puede abrir en cualquier navegador.
-Los scripts 10–13 regeneran los CSV del H5 en `datos/procesados/h5/` para la configuración
-del informe (25 orígenes y seis horizontes). Si ya existen los insumos locales de los scripts
-01–09, se pueden ejecutar los pasos 10–13 directamente.
+La primera ejecución requiere acceso a CRAN para instalar `renv` y restaurar los paquetes
+en la biblioteca del proyecto. El script ejecuta los pasos 01–13 en orden y se detiene si
+algún paso falla. Genera los CSV en `datos/procesados/`, incluidas las salidas del H5 para
+25 orígenes y seis horizontes, y las figuras en `figuras/`. Por último, Quarto usa esas
+salidas para regenerar `analisis_inicial.html`, que puede abrirse en cualquier navegador.
 
 El script 01 descarga los datos de la API (`usar_api <- TRUE`). Si la API no responde, se
 pueden exportar los CSV desde el portal de datos.gov.co, guardarlos en `datos/crudos/` con los

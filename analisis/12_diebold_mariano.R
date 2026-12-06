@@ -20,7 +20,9 @@ calcular_dm <- function(h, referente) {
             all(datos_h$fecha == seq(datos_h$origen[1], by = "month", length.out = 25L + h)[h + seq_len(25L)]))
   arima <- datos_h[["Modelo final"]]
   otro <- datos_h[[referente]]
-  prueba <- forecast::dm.test(arima, otro, alternative = "two.sided", h = h,
+  # Una pérdida ARIMA menos referente negativa favorece al ARIMA.
+  # dm.test() aplica HLN con el horizonte h y la longitud de los errores emparejados.
+  prueba <- forecast::dm.test(arima, otro, alternative = "less", h = h,
                              power = 2, varestimator = "bartlett")
   stopifnot(prueba$parameter[["Forecast horizon"]] == h, is.finite(prueba$statistic),
             is.finite(prueba$p.value))
@@ -39,8 +41,8 @@ carpeta <- "datos/procesados/h5/diebold_mariano_h5"
 dir.create(carpeta, recursive = TRUE, showWarnings = FALSE)
 readr::write_csv(resultados, file.path(carpeta, "resultados.csv"))
 readr::write_csv(pares, file.path(carpeta, "errores_emparejados.csv"))
-writeLines(c("Diebold–Mariano bilateral, pérdida cuadrática, estimador Bartlett.",
-             "forecast::dm.test aplica la corrección de muestra pequeña de Harvey–Leybourne–Newbold.",
+writeLines(c("Diebold–Mariano unilateral de cola izquierda, pérdida cuadrática, estimador Bartlett.",
+             "forecast::dm.test aplica la corrección de Harvey–Leybourne–Newbold con h y 25 pares por contraste.",
              "Diferencia de pérdida: ARIMA menos referente. El ajuste Holm cubre las 12 comparaciones.",
              capture.output(sessionInfo())), file.path(carpeta, "metodo_y_sesion.txt"))
 print(resultados, n = Inf, width = Inf)

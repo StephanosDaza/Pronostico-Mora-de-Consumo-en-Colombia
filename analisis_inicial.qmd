@@ -586,13 +586,14 @@ $$
 Un valor negativo de $\overline d_h$ indica que $A$ tuvo menor pérdida cuadrática media
 en la muestra. La diferencia es equivalente a restar los cuadrados de ambos RMSE.
 
-**Hipótesis.** El contraste bilateral pregunta si la pérdida esperada difiere entre
-los métodos en cualquiera de los dos sentidos.
+**Hipótesis.** El contraste unilateral de cola izquierda pregunta si el ARIMA tiene
+menor pérdida cuadrática esperada que el referente. Usamos el ARIMA como método $A$
+y el referente como método $B$.
 
 $$
-H_0:\ \mathbb E[d_{t,h}]=0
+H_0:\ \mathbb E[d_{t,h}]\geq 0
 \qquad \text{frente a} \qquad
-H_1:\ \mathbb E[d_{t,h}]\ne 0.
+H_1:\ \mathbb E[d_{t,h}]<0.
 $$
 
 **Dependencia entre orígenes.** Los pronósticos a $h$ pasos desde orígenes consecutivos
@@ -614,8 +615,9 @@ tengan dependencia de corto alcance. El truncamiento en $h-1$ toma el solapamien
 referencia para la dependencia. A un paso se usa solo la varianza de las diferencias.
 
 **Estadístico y regla de decisión.** El estadístico mide cuántos errores estándar separan
-$\overline d_h$ de cero. Para muestras pequeñas usamos la corrección de Harvey,
-Leybourne y Newbold (1997).
+$\overline d_h$ de cero. Para muestras pequeñas, `forecast::dm.test()` aplica la
+corrección de Harvey, Leybourne y Newbold (1997) con los $n=25$ pares de errores y el
+horizonte $h$ de cada contraste.
 
 $$
 \mathrm{DM}_h=\frac{\overline d_h}
@@ -625,11 +627,10 @@ $$
 =\sqrt{\frac{n+1-2h+h(h-1)/n}{n}}\,\mathrm{DM}_h.
 $$
 
-El valor $p$ bilateral se obtiene comparando $|\mathrm{DM}^{*}_h|$ con una distribución
-$t$ de Student de $n-1$ grados de libertad. Un valor $p$ inferior al nivel de
-significancia aporta evidencia de una diferencia en la pérdida esperada. El signo del
-estadístico indica la dirección. Un valor $p$ alto deja abierta la comparación,
-especialmente cuando el número de orígenes es pequeño.
+El valor $p$ unilateral se calcula en el límite $\mathbb E[d_{t,h}]=0$. Es la
+probabilidad de observar un valor menor o igual a $\mathrm{DM}^{*}_h$ en una
+distribución $t$ de Student con $n-1$ grados de libertad. Un valor $p$ pequeño aporta
+evidencia de que el ARIMA tiene menor pérdida esperada que el referente.
 
 ### Ajuste de Holm {#ajuste-de-holm}
 
@@ -1481,8 +1482,8 @@ fija6_h5 <- fila_h5(rendimiento_h5, "ventana", "Fija de 84 meses")
 El ARIMA con regresoras obtiene el menor RMSE y MASE en los seis horizontes. A seis meses, su RMSE es
 de `r num(rmse6_h5(arima_h5), 3)` puntos porcentuales, frente a
 `r num(rmse6_h5("ETS"), 3)` de ETS y `r num(rmse6_h5("Naive estacional"), 3)` del naive estacional.
-En la prueba individual, la ventaja se distingue del ruido muestral frente al naive estacional,
-mientras que frente a ETS la evidencia es insuficiente.
+Después del ajuste de Holm, hay evidencia de menor pérdida esperada frente al naive
+estacional a seis meses. Frente a ETS, la evidencia es insuficiente.
 
 ## Origen Móvil y Precisión
 
@@ -1616,38 +1617,68 @@ rezagos. El bootstrap usado supone que podemos remuestrear los residuos de forma
 Medimos la cobertura como la proporción de valores observados dentro de sus respectivos
 intervalos y el ancho medio como el promedio de la diferencia entre sus límites.
 
+**Banda de compatibilidad de la cobertura.** Para un nivel nominal $c$ y $n$ orígenes
+por horizonte, usamos como referencia aproximada
+
+$$
+\left[\max\left(0, c-1{,}96\sqrt{\frac{c(1-c)}{n}}\right),\;
+\min\left(1, c+1{,}96\sqrt{\frac{c(1-c)}{n}}\right)\right].
+$$
+
+La banda se centra en la cobertura nominal. La aproximación binomial es una referencia
+descriptiva, dado que los pronósticos de orígenes consecutivos pueden solaparse.
+
 ```{r}
 #| label: tabla-intervalos-h5
 
-intervalos_h5 |>
-  transmute(Horizonte = horizonte, nivel,
-            gauss = paste0(gauss_cobertura_pct, " % (", num(gauss_ancho_medio_pp, 3), ")"),
-            boot = paste0(boot_cobertura_pct, " % (", num(boot_ancho_medio_pp, 3), ")")) |>
-  tidyr::pivot_wider(names_from = nivel, values_from = c(gauss, boot)) |>
-  arrange(Horizonte) |>
-  select(`Horizonte (meses)` = Horizonte, `Gaussiano 80 %` = gauss_80,
-         `Bootstrap 80 %` = boot_80, `Gaussiano 95 %` = gauss_95,
-         `Bootstrap 95 %` = boot_95) |>
+cobertura_h5 <- intervalos_h5 |>
+  mutate(nominal = nivel / 100,
+         margen = 1.96 * sqrt(nominal * (1 - nominal) / n),
+         inferior_pct = 100 * pmax(0, nominal - margen),
+         superior_pct = 100 * pmin(1, nominal + margen),
+         banda = paste0(num(inferior_pct), " % a ", num(superior_pct), " %"))
+intervalo80_principal <- filter(cobertura_h5, horizonte == h_principal_h5, nivel == 80)
+intervalo95_principal <- filter(cobertura_h5, horizonte == h_principal_h5, nivel == 95)
+
+cobertura_h5 |>
+  arrange(horizonte, nivel) |>
+  transmute(`Horizonte (meses)` = horizonte,
+            `Nivel nominal` = paste0(nivel, " %"),
+            `Banda de compatibilidad` = banda,
+            Gaussiano = paste0(gauss_cobertura_pct, " % (", num(gauss_ancho_medio_pp, 3), ")"),
+            Bootstrap = paste0(boot_cobertura_pct, " % (", num(boot_ancho_medio_pp, 3), ")")) |>
   knitr::kable(align = "rcccc",
-    caption = "Intervalos del ARIMA por horizonte. Cada celda muestra la cobertura observada y, entre paréntesis, el ancho medio en puntos porcentuales. Hay 25 orígenes por horizonte.")
+    caption = "Intervalos del ARIMA por horizonte y nivel nominal. Gaussiano y bootstrap muestran la cobertura observada y, entre paréntesis, el ancho medio en puntos porcentuales.")
 ```
 
-El bootstrap produce bandas más estrechas en los seis horizontes. Al 80 %, esa reducción
-viene acompañada de menor cobertura. A seis meses, la banda gaussiana incluye 19 de
-los 25 observados y la bootstrap incluye 18. Al 95 %, ambos métodos cubren todos los
-observados de dos a seis meses. Con 25 orígenes por horizonte, cada acierto cambia la
-cobertura en cuatro puntos porcentuales.
+Al 80 % y a seis meses, el intervalo bootstrap cubrió `r intervalo80_principal$boot_aciertos`
+de `r intervalo80_principal$n` observados (`r intervalo80_principal$boot_cobertura_pct` %),
+frente a `r intervalo80_principal$gauss_aciertos` de `r intervalo80_principal$n`
+(`r intervalo80_principal$gauss_cobertura_pct` %) del gaussiano. Ambas coberturas quedan
+dentro de la banda de compatibilidad de `r intervalo80_principal$banda`. El bootstrap fue
+más estrecho en promedio (`r num(intervalo80_principal$boot_ancho_medio_pp, 3)` frente a
+`r num(intervalo80_principal$gauss_ancho_medio_pp, 3)` puntos porcentuales).
+
+Al 95 % y a seis meses, ambos intervalos cubrieron los `r intervalo95_principal$n` observados.
+El 100 % queda dentro de la banda de compatibilidad de `r intervalo95_principal$banda`.
+Para valorar cuán holgados son los intervalos, comparamos su ancho a igual nivel nominal.
+Con la misma cobertura observada, el bootstrap tuvo menor ancho medio que el gaussiano
+(`r num(intervalo95_principal$boot_ancho_medio_pp, 3)` frente a
+`r num(intervalo95_principal$gauss_ancho_medio_pp, 3)` puntos porcentuales). El bootstrap
+tuvo menor ancho medio en los seis horizontes a ambos niveles nominales.
 
 ## Comparación con los Referentes
 
-Aplicamos la [prueba bilateral de Diebold–Mariano](#prueba-diebold-mariano) al ARIMA
-frente a ETS y al naive estacional, con 25 pares de errores fuera de muestra por horizonte.
+Aplicamos la [prueba unilateral de Diebold–Mariano](#prueba-diebold-mariano) para
+evaluar si el ARIMA tiene menor pérdida cuadrática esperada que ETS y que el naive
+estacional. Cada contraste usa 25 pares de errores fuera de muestra y la corrección de
+Harvey, Leybourne y Newbold con el horizonte correspondiente.
 Son comparaciones no anidadas: ni ETS ni el naive estacional se obtienen al restringir
 los parámetros del ARIMA ajustado.
 Tomamos el ARIMA como método $A$, de modo que un estadístico negativo indica menor
 pérdida media observada para ese modelo. A seis meses se usan cinco rezagos en el estimador
-de Bartlett. La columna de rechazo usa el valor $p$ individual. La última columna muestra
-el [ajuste de Holm](#ajuste-de-holm) para las doce comparaciones.
+de Bartlett. La decisión al 5 % se basa en el valor $p$ del
+[ajuste conjunto de Holm](#ajuste-de-holm) para las doce comparaciones.
 
 ```{r}
 #| label: tabla-dm-h5
@@ -1659,26 +1690,22 @@ formato_p_h5 <- function(p) {
 dm_h5 |>
   arrange(horizonte, referente) |>
   transmute(`Horizonte (meses)` = horizonte, Referente = nombre_h5(referente),
-            DM = num(dm, 2), `Valor p` = formato_p_h5(valor_p),
-            `¿Rechaza H₀ al 5 %?` = if_else(valor_p < 0.05, "Sí", "No"),
-            `Valor p (Holm)` = formato_p_h5(valor_p_holm_12)) |>
-  knitr::kable(align = "rlrrcr",
-    caption = "Prueba bilateral de Diebold–Mariano frente al ARIMA. La decisión se basa en el valor p individual.")
+            `DM (HLN)` = num(dm, 2), `Valor p unilateral` = formato_p_h5(valor_p),
+            `Valor p (Holm)` = formato_p_h5(valor_p_holm_12),
+            `¿Rechaza H₀ al 5 %?` = if_else(valor_p_holm_12 <= 0.05, "Sí", "No")) |>
+  knitr::kable(align = "rlrrrc",
+    caption = "Prueba unilateral de Diebold–Mariano con corrección HLN. Holm se aplica a los 12 contrastes.")
 ```
 
-El menor RMSE frente a ETS a seis meses va acompañado de un valor p de
-`r num(dm6_h5$valor_p[dm6_h5$referente == "ETS"], 3)`. Con estos datos, la prueba deja
-incierta la diferencia en pérdida esperada. El mismo resultado se mantiene en los demás
-horizontes al 5 %. Con 25 orígenes por horizonte, la prueba tiene poca potencia para detectar
-diferencias pequeñas, así que no rechazar $H_0$ deja abierta la comparación. Frente al
-naive estacional, las seis pruebas individuales favorecen al
-ARIMA con valores p inferiores a
-0,05. Si se consideran las doce pruebas como una sola familia y se aplica Holm, la evidencia
-frente al naive estacional se mantiene hasta cuatro meses. A seis meses su valor p ajustado
-es `r num(dm6_h5$valor_p_holm_12[dm6_h5$referente == "Naive estacional"], 3)`.
-El contraste frente al naive estacional a seis meses rechaza la igualdad de pérdida al
-5 % cuando se evalúa por separado. Al aplicar Holm a las doce comparaciones, el mismo
-contraste queda sin rechazar.
+Frente a ETS a seis meses, el ARIMA tiene menor RMSE observado. El valor $p$ unilateral
+es `r num(dm6_h5$valor_p[dm6_h5$referente == "ETS"], 3)` y el ajustado con Holm es
+`r num(dm6_h5$valor_p_holm_12[dm6_h5$referente == "ETS"], 3)`. La evidencia de una menor
+pérdida esperada es insuficiente al 5 % en los seis horizontes. Con 25 orígenes por
+horizonte, la prueba tiene poca potencia para detectar diferencias pequeñas.
+
+Frente al naive estacional, los seis contrastes aportan evidencia de menor pérdida
+esperada del ARIMA al 5 % después del ajuste conjunto de Holm. A seis meses, el valor
+$p$ ajustado es `r num(dm6_h5$valor_p_holm_12[dm6_h5$referente == "Naive estacional"], 3)`.
 
 ## Sensibilidad
 

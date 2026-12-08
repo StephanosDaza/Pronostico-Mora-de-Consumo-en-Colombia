@@ -1,0 +1,393 @@
+---
+title: "Pronóstico de la mora en la cartera de consumo en Colombia"
+subtitle: "Informe parametrizado de consulta — Hito 6"
+author:
+  - Esteban Daza Palomino
+  - Juan David Garro Arboleda
+  - Sara Jurado Giraldo
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    embed-resources: true
+    theme: cosmo
+    fig-width: 10
+    fig-height: 5
+  pdf:
+    toc: true
+    number-sections: true
+params:
+  fecha_corte: "2026-07-31"
+  horizonte: 6
+execute:
+  echo: false
+  message: false
+  cache: false
+---
+
+```{r}
+#| label: configuracion
+#| include: false
+
+for (f in list.files("R", pattern = "\\.R$",
+                     full.names = TRUE)) {
+  source(f, encoding = "UTF-8")
+}
+
+fecha_corte <- as.Date(params$fecha_corte)
+horizonte <- params$horizonte
+
+stopifnot(
+  length(fecha_corte) == 1L,
+  !is.na(fecha_corte),
+  fecha_corte ==
+    lubridate::ceiling_date(fecha_corte, "month") - 1,
+  fecha_corte >= as.Date("2023-12-31"),
+  is.numeric(horizonte),
+  length(horizonte) == 1L,
+  is.finite(horizonte),
+  horizonte %in% 1:6
+)
+
+horizonte <- as.integer(horizonte)
+
+formato <- function(x) {
+  formatC(x, digits = 2, format = "f",
+          decimal.mark = ",")
+}
+```
+
+# Objetivo de la consulta
+
+Este informe permite actualizar la serie mensual de mora
+de la cartera de consumo en Colombia y generar pronósticos
+para horizontes de uno a seis meses.
+
+La consulta reutiliza la especificación estadística
+seleccionada y validada durante los hitos 4 y 5 del proyecto.
+Los parámetros modifican la muestra disponible para
+la estimación y el horizonte de pronóstico, pero no
+la estructura del modelo seleccionado.
+
+# Parámetros seleccionados
+
+```{r}
+#| label: tbl-parametros
+#| tbl-cap: "Configuración de la consulta."
+
+knitr::kable(
+  data.frame(
+    Parametro = c("Fecha de corte",
+                  "Horizonte",
+                  "Modelo"),
+    Valor = c(
+      as.character(fecha_corte),
+      paste(horizonte, "meses"),
+      "Regresión con errores ARIMA(1,1,0)"
+    )
+  ),
+  col.names = c("Parámetro", "Valor")
+)
+```
+
+# Actualización de los datos
+
+La información se obtiene de las bases de datos
+publicadas por la Superintendencia Financiera
+de Colombia en el portal de datos abiertos:
+
+- Distribución de cartera por producto: `rvii-eis8`.
+- Tasa de interés bancario corriente: `pare-7x5i`.
+
+Se utilizan las funciones originales de descarga
+y construcción del índice de mora.
+
+```{r}
+#| label: actualizar-datos
+#| include: false
+
+cartera <- descargar_cartera_consumo(fecha_corte)
+tibc <- descargar_tibc()
+
+serie <- construir_serie_mora(cartera)
+tasa <- tibc_mensual(tibc)
+
+resultado <- consultar_mora(
+  serie = serie,
+  tasa = tasa,
+  fecha_corte = fecha_corte,
+  horizonte = horizonte
+)
+
+historia <- resultado$historia
+pronostico <- resultado$pronostico
+auditoria <- resultado$auditoria
+
+ultimo_observado <- tail(historia$mora_pct, 1)
+ultimo_pronostico <- tail(pronostico$pronostico, 1)
+variacion <- ultimo_pronostico - ultimo_observado
+```
+
+La muestra disponible para esta consulta contiene
+**`r auditoria$meses_entrenamiento` observaciones mensuales**,
+desde `r format(auditoria$inicio_entrenamiento, "%Y-%m")`
+hasta `r format(auditoria$fin_entrenamiento, "%Y-%m")`.
+
+El último índice de mora observado es
+**`r formato(ultimo_observado)` %**.
+
+```{r}
+#| label: fig-serie
+#| fig-cap: "Evolución histórica del índice de mora de consumo."
+
+ggplot2::ggplot(
+  historia,
+  ggplot2::aes(x = fecha, y = mora_pct)
+) +
+  ggplot2::geom_line(
+    colour = "#234E70",
+    linewidth = 0.8
+  ) +
+  ggplot2::labs(
+    x = NULL,
+    y = "Índice de mora (%)"
+  ) +
+  ggplot2::theme_minimal()
+```
+
+# Modelo de pronóstico
+
+Se conserva la regresión con errores ARIMA(1,1,0),
+las dos rampas de intervención asociadas a los alivios
+de 2020, las variables indicadoras mensuales y el
+promedio de la tasa de interés rezagada seis,
+siete y ocho meses.
+
+Los parámetros del modelo se reestiman con los datos
+disponibles hasta la fecha de corte seleccionada.
+
+El horizonte máximo de seis meses responde a la
+estructura de rezagos de la tasa de interés,
+bajo el supuesto de disponibilidad de la tasa del
+mes correspondiente al origen.
+
+# Resultados del pronóstico
+
+## Trayectoria esperada
+
+```{r}
+#| label: fig-pronostico
+#| fig-cap: "Pronóstico del índice de mora e intervalos de predicción."
+
+historia_reciente <- tail(historia, 36)
+
+trayectoria <- dplyr::bind_rows(
+  data.frame(
+    fecha = tail(historia$fecha, 1),
+    pronostico = ultimo_observado
+  ),
+  dplyr::select(pronostico, fecha, pronostico)
+)
+
+grafico <- ggplot2::ggplot()
+
+if (horizonte > 1L) {
+  grafico <- grafico +
+    ggplot2::geom_ribbon(
+      data = pronostico,
+      ggplot2::aes(
+        x = fecha,
+        ymin = inferior95,
+        ymax = superior95
+      ),
+      fill = "#A7C7E7",
+      alpha = 0.40
+    ) +
+    ggplot2::geom_ribbon(
+      data = pronostico,
+      ggplot2::aes(
+        x = fecha,
+        ymin = inferior80,
+        ymax = superior80
+      ),
+      fill = "#729FCF",
+      alpha = 0.45
+    )
+}
+
+grafico +
+  ggplot2::geom_line(
+    data = historia_reciente,
+    ggplot2::aes(fecha, mora_pct),
+    colour = "#333333",
+    linewidth = 0.8
+  ) +
+  ggplot2::geom_line(
+    data = trayectoria,
+    ggplot2::aes(fecha, pronostico),
+    colour = "#174A7E",
+    linewidth = 1,
+    linetype = "dashed"
+  ) +
+  ggplot2::geom_linerange(
+    data = pronostico,
+    ggplot2::aes(
+      x = fecha,
+      ymin = inferior95,
+      ymax = superior95
+    ),
+    colour = "#A7C7E7"
+  ) +
+  ggplot2::geom_linerange(
+    data = pronostico,
+    ggplot2::aes(
+      x = fecha,
+      ymin = inferior80,
+      ymax = superior80
+    ),
+    colour = "#729FCF",
+    linewidth = 1
+  ) +
+  ggplot2::geom_point(
+    data = pronostico,
+    ggplot2::aes(fecha, pronostico),
+    colour = "#174A7E",
+    size = 2
+  ) +
+  ggplot2::geom_vline(
+    xintercept = resultado$origen,
+    linetype = "dotted"
+  ) +
+  ggplot2::labs(
+    x = NULL,
+    y = "Índice de mora (%)",
+    subtitle = "Intervalos gaussianos al 80 % y 95 %"
+  ) +
+  ggplot2::theme_minimal()
+```
+
+## Pronósticos mensuales
+
+```{r}
+#| label: tbl-pronosticos
+#| tbl-cap: "Pronósticos puntuales e intervalos de predicción."
+
+tabla <- data.frame(
+  Mes = format(pronostico$fecha, "%Y-%m"),
+  Pronostico = formato(pronostico$pronostico),
+  Inferior80 = formato(pronostico$inferior80),
+  Superior80 = formato(pronostico$superior80),
+  Inferior95 = formato(pronostico$inferior95),
+  Superior95 = formato(pronostico$superior95)
+)
+
+knitr::kable(
+  tabla,
+  col.names = c(
+    "Mes", "Pronóstico (%)",
+    "LI 80 %", "LS 80 %",
+    "LI 95 %", "LS 95 %"
+  )
+)
+```
+
+## Interpretación
+
+```{r}
+#| label: interpretar
+#| include: false
+
+direccion <- if (variacion > 0.005) {
+  "un aumento"
+} else if (variacion < -0.005) {
+  "una disminución"
+} else {
+  "una variación prácticamente nula"
+}
+```
+
+Para el último mes del horizonte seleccionado,
+`r format(tail(pronostico$fecha, 1), "%Y-%m")`,
+el modelo proyecta un índice de mora de
+**`r formato(ultimo_pronostico)` %**.
+
+En comparación con el último dato observado,
+esto representa `r direccion` de aproximadamente
+**`r formato(abs(variacion))` puntos porcentuales**.
+
+El intervalo de predicción al 95 % para ese mes
+se encuentra entre
+**`r formato(tail(pronostico$inferior95, 1))` %**
+y
+**`r formato(tail(pronostico$superior95, 1))` %**.
+
+Estas estimaciones son condicionales a la especificación
+del modelo y a la información utilizada. No constituyen
+una garantía sobre el comportamiento futuro de la mora.
+
+# Auditoría de la consulta
+
+```{r}
+#| label: tbl-auditoria
+#| tbl-cap: "Controles de trazabilidad de la estimación."
+
+knitr::kable(
+  data.frame(
+    Control = c(
+      "Inicio del entrenamiento",
+      "Fin del entrenamiento",
+      "Observaciones utilizadas",
+      "Último mes de tasa utilizado",
+      "Código de convergencia",
+      "Información posterior al origen en regresoras futuras",
+      "Tipo de intervalos"
+    ),
+    Resultado = c(
+      as.character(auditoria$inicio_entrenamiento),
+      as.character(auditoria$fin_entrenamiento),
+      auditoria$meses_entrenamiento,
+      as.character(auditoria$ultima_tasa_usada),
+      auditoria$convergencia,
+      ifelse(
+        all(resultado$regresoras_futuras$tasa_hasta <=
+              resultado$origen),
+        "No",
+        "Sí"
+      ),
+      auditoria$tipo_intervalos
+    )
+  )
+)
+```
+
+# Alcance y limitaciones
+
+La consulta utiliza la especificación previamente
+seleccionada en el H4. No realiza una nueva búsqueda
+de modelos candidatos.
+
+Los resultados operativos de este informe no sustituyen
+la evaluación fuera de muestra del H5, desarrollada
+con 25 orígenes comunes y seis horizontes.
+
+Los intervalos presentados aquí son gaussianos.
+La evaluación histórica de los intervalos bootstrap
+se conserva en el análisis original.
+
+Los datos se descargan de las versiones disponibles
+en la API al momento de la consulta. Por tanto, una
+consulta histórica no garantiza la reconstrucción
+exacta de las versiones publicadas originalmente
+en esa fecha, debido a posibles revisiones de los datos.
+
+El uso del modelo debe considerar los rezagos de
+publicación de las fuentes oficiales.
+
+# Fuentes de información
+
+- [Distribución de cartera por producto](https://www.datos.gov.co/d/rvii-eis8).
+- [Tasa de interés bancario corriente](https://www.datos.gov.co/d/pare-7x5i).
+- Funciones y procedimientos estadísticos desarrollados
+  en los hitos 4 y 5 del proyecto.

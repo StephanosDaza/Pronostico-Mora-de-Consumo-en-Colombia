@@ -13,6 +13,13 @@ hasta el origen y permite horizontes de uno a seis meses por el rezago de la tas
 y horizonte parametrizables. La función reutiliza el modelo final y los referentes de
 `R/pronostico.R`, valida fechas, datos e intervalos, y devuelve resultados con auditoría.
 
+## Informe parametrizado (Hito 6)
+
+`consulta_mora.qmd` genera un informe HTML con actualización de datos, pronóstico e
+información de auditoría. Ajusta `fecha_corte` y `horizonte` en los parámetros YAML y
+ejecuta `quarto render consulta_mora.qmd --to html` desde la raíz del proyecto. El
+render requiere conexión a internet para consultar las API de datos.gov.co.
+
 ## Bases de datos
 
 | Base | Fuente | Identificador | Cobertura | Uso |
@@ -30,6 +37,7 @@ calidad de cartera no tienen API; están en `datos/crudos/` y se descargaron de
 
 ```
 ejecutar-todo.R       restaura dependencias, ejecuta el análisis y renderiza el informe
+consulta_mora.qmd     informe parametrizado de pronóstico para el Hito 6
 renv.lock             versiones de R y de los paquetes del proyecto
 R/                    funciones propias
   descarga.R            descarga de datos.gov.co

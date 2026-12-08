@@ -1,346 +1,173 @@
-
 ---
 title: "Pronóstico de la mora en la cartera de consumo en Colombia"
 subtitle: "Hito 3: Revisión de literatura"
-
 author:
-  - "Esteban Daza Palomino"
-  - "Juan David Garro Arboleda"
-  - "Sara Jurado Giraldo"
-
+  - Esteban Daza Palomino
+  - Juan David Garro Arboleda
+  - Sara Jurado Giraldo
 lang: es
-
+bibliography: referencias.bib
+reference-section-title: Referencias
+number-sections: true
 format:
   html:
     toc: true
-    toc-depth: 3
-    number-sections: true
-    include-in-header:
-      text: |
-        <style>
-        table {
-          width: 100%;
-          border-collapse: collapse;
-          font-size: 0.9rem;
-        }
-        table th, table td {
-          border: 1px solid #555;
-          padding: 8px;
-          text-align: left;
-          vertical-align: top;
-        }
-        table th {
-          background-color: #eeeeee;
-          font-weight: bold;
-        }
-        </style>
-
+    embed-resources: true
   pdf:
-    documentclass: article
-    toc: true
-    toc-depth: 3
-    number-sections: true
-    fontsize: 11pt
+    pdf-engine: xelatex
+    fontsize: 10pt
     geometry:
-      - a4paper
-      - margin=2.5cm
-    include-in-header:
-      text: |
-        \usepackage{pdflscape}
-        \usepackage{longtable}
-        \usepackage{tabularx}
-        \usepackage{array}
-        \setlength{\LTleft}{0pt}
-        \setlength{\LTright}{0pt}
-
-bibliography: referencias.bib
-citeproc: true
+      - margin=0.7in
+    keep-tex: false
 ---
+
 
 # Estrategia de búsqueda y selección
 
-## Objetivo de la revisión
+## Alcance y procedimiento
 
-Esta revisión reúne investigaciones sobre la morosidad crediticia, especialmente en la cartera de consumo colombiana. El propósito es conocer los modelos utilizados, sus resultados y las formas de evaluar su precisión, para identificar los antecedentes de nuestro proyecto.
+Esta revisión reúne estudios sobre el pronóstico de la mora crediticia y otros indicadores agregados de riesgo de crédito. Nos interesan especialmente los trabajos sobre cartera de consumo y los pronósticos mensuales. La búsqueda abarcó publicaciones en español e inglés entre 2000 y el 24 de noviembre de 2026, con énfasis en Colombia, América Latina, bancos centrales y revistas de pronóstico.
 
-Nos interesa principalmente la predicción mensual de la mora a tres y seis meses, aunque también consideramos estudios sobre su relación con variables económicas y acontecimientos extraordinarios.
+Las cadenas de búsqueda combinan tres grupos de términos: la variable, los métodos de pronóstico y la frecuencia o validación. Se usó AND entre grupos y OR entre términos equivalentes. El 24 de noviembre de 2026 se consultaron las cadenas C1 y C2 en un buscador web y las cadenas C3 y C4 mediante búsquedas restringidas a IDEAS/RePEc y SciELO Chile. También se buscaron artículos por autor y título. En C1 se incluyó el truncamiento forecast* y se empleó la variante forecast.
 
-## Fuentes consultadas
+**C1. Inglés**
 
-La búsqueda partió de las referencias del Hito 2 y se amplió mediante:
+`(“non-performing loans” OR “credit delinquency” OR “loan default rate”) AND (forecast* OR ARIMA OR SARIMA OR “exponential smoothing”) AND (monthly OR “out-of-sample”)`
 
-- Repositorios del Banco de la República y universidades.
-- Revistas científicas y sus registros editoriales.
-- IDEAS/RePEc y referencias de investigaciones relacionadas.
+**C2. Español**
 
-Se utilizaron términos como *non-performing loans forecasting*, *credit delinquency*, *SARIMA*, *out-of-sample forecasting* y pronóstico de cartera vencida en Colombia.
+`(“cartera vencida” OR “mora crediticia” OR “morosidad bancaria”) AND (pronóstico OR predicción OR ARIMA OR SARIMA OR VAR) AND (“fuera de muestra” OR mensual OR trimestral)`
 
-## Criterios de selección
+**C3. IDEAS/RePEc**
 
-Se consideraron cuatro criterios principales:
+`site:ideas.repec.org (“non-performing loans” OR “credit delinquency”) AND (forecast OR ARIMA) AND (“out-of-sample” OR quarterly OR monthly)`
 
-1. **Pertinencia:** relación con la mora crediticia, preferiblemente de consumo.
-2. **Metodología:** descripción de los modelos empleados.
-3. **Resultados:** disponibilidad de hallazgos verificables.
-4. **Utilidad:** relación con el pronóstico o la dinámica de nuestra serie.
+**C4. SciELO Chile**
 
-Se excluyeron investigaciones sin relación suficiente con el problema planteado. La selección final comprende nueve fuentes, entre publicaciones académicas y documentos institucionales.
+`site:scielo.cl (“cartera vencida” OR “mora crediticia”) AND (pronóstico OR proyección) AND (mensual OR “fuera de muestra”)`
 
-En los artículos cuyo texto completo no estuvo disponible, se utilizó únicamente la información publicada en sus resúmenes editoriales.
+La @tbl-busqueda registra las consultas ejecutadas. La selección se hizo por pertinencia y disponibilidad del texto completo.
 
-# Revisión de la literatura
+| Consulta | Plataforma y fecha | Alcance |
+|--------------|---------------------------|----------------------------|
+| C1, con y sin truncamiento | Buscador web, 24/11/2026 | Pronóstico de mora, literatura internacional. |
+| C2 | Buscador web, 24/11/2026 | Mora y cartera vencida. |
+| C3 | Buscador web, dominio IDEAS/RePEc, 24/11/2026 | Economía aplicada y documentos de trabajo. |
+| C4 | Buscador web, dominio SciELO Chile, 24/11/2026 | Proyecciones de cartera vencida en Chile. |
 
-Los estudios se organizaron en tres grupos: investigaciones orientadas al pronóstico, trabajos sobre la dinámica de la mora colombiana y análisis de escenarios de riesgo crediticio.
+: Registro de las consultas bibliográficas ejecutadas. {#tbl-busqueda}
 
-## Modelos de pronóstico
+Los textos se consultaron en SciELO, Edinburgh Research Explorer, el repositorio de EAFIT, los bancos centrales de Italia, Barbados y Nueva Zelanda, la revista Risks y el Fondo Monetario Internacional, además del texto de Vouldis y Louzis. IDEAS/RePEc sirvió para localizar referencias. Primero se revisaron los títulos y resúmenes; después, las secciones de metodología y resultados. De cada estudio se extrajeron los datos, el modelo, los referentes, los horizontes y las métricas. La tabla comparativa indica de dónde provienen los resultados y distingue los errores de ajuste de los de pronóstico.
 
-### Kufo, Gjeci y Tori (2024)
+## Criterios de inclusión y exclusión
 
-**Kufo, Gjeci y Tori (2024)** [@tori2024] estudian la mora mensual del sistema bancario albanés mediante modelos SARIMA, caminata aleatoria y suavizamiento exponencial.
+Se incluyeron estudios publicados dentro del período definido, con texto completo, que pronostican una medida agregada de mora o deterioro crediticio mediante métodos de series de tiempo y reportan al menos una métrica fuera de muestra. Se distingue el horizonte de anticipación del período de prueba. También se indica si se usaron covariables observadas después del origen o si los errores de prueba sirvieron para elegir el modelo.
 
-El modelo seleccionado, SARIMA(0,1,1)(2,2,2)[12], obtuvo un RMSE de 0,2211 y un MAE de 0,1799 durante la estimación. Aunque superó a varios referentes sencillos, estos resultados no corresponden a una evaluación de errores fuera de muestra.
+Se excluyeron los estudios sin texto completo accesible, los que clasifican deudores sin pronosticar una serie agregada, los análisis descriptivos y los que solo presentan errores de ajuste o escenarios sin contraste con observaciones. La comparación principal reúne nueve estudios: cuatro artículos de revista, cuatro documentos institucionales y una tesis de maestría. Los cinco antecedentes explicativos y de estrés se presentan aparte.
 
-El trabajo es útil para comparar métodos de pronóstico estacional, pero no permite establecer su superioridad predictiva para la mora de consumo colombiana.
+# Síntesis de la evidencia predictiva
 
-### Cortés y Soriano (2024)
+## Evidencia en Colombia y América Latina
 
-**Cortés y Soriano (2024)** [@cortes2024] analizan la mora de consumo e hipotecaria en ocho países, incluida Colombia. Comparan modelos de panel con un AR(1) mediante pronósticos fuera de muestra a cuatro, ocho y veinte trimestres.
+@hincapie2026 estudian el índice de cartera vencida (ICV) de consumo en Colombia mediante VAR, VARX y VECM. Utilizan 109 observaciones mensuales de enero de 2017 a enero de 2026, con la tasa de colocación, el desempleo y la actividad económica. La tabla 12 y la figura 6 presentan doce pronósticos de un mes del VECM en niveles. El VARX se evalúa en primeras diferencias, por lo que sus errores no son directamente comparables. Aunque se proyectan seis meses adicionales, no se reportan errores para esa anticipación. Las tablas de selección de rezagos presentan distintos tamaños muestrales, lo que impide confirmar que toda la selección se haya hecho con entrenamiento. Este estudio es el más cercano a nuestra serie y permite establecer una referencia de error a un mes, pero no compara con el ingenuo ni con ETS.
 
-Para la cartera de consumo colombiana, el método 3SLS obtuvo valores de MSFE relativo de 1,2, 6,3 y 1,3, respectivamente. Estos valores indican menor error que el AR(1), aunque la mejora no se presentó en todos los métodos.
+@sagner2012 analiza el influjo de cartera vencida chileno, normalizado por colocaciones y ajustado por castigos. La evaluación mensual fuera de muestra compara especificaciones econométricas y una caminata aleatoria mediante pérdida cuadrática y Diebold–Mariano. En consumo, el referente sencillo tiende a ofrecer menor pérdida hasta seis meses (tabla 7). El diferencial de pérdida entre la especificación (3) y la caminata aleatoria es 0,247 a tres meses (significativo al 5 %) y 0,023 a seis meses (no significativo). En horizontes largos mejora la posición de una especificación multivariada. Para nuestro trabajo interesa que el referente sencillo sea competitivo a tres y seis meses. Sin embargo, el indicador chileno mide un flujo y las proyecciones utilizan valores macroeconómicos observados durante el período de prueba.
 
-El estudio demuestra la importancia de evaluar los modelos frente a referentes y distinguir los resultados según el horizonte de predicción.
+@greenidge2009 comparan ARIMA, ARDL y combinaciones de pronósticos del NPL agregado en Barbados. En la prueba de 2007-T1 a 2008-T4, el ARDL registra RMSE 0,980 y MAE 0,823 (tabla 8); la combinación obtiene RMSE 0,206 (tabla 12). Los errores están en puntos porcentuales del NPL. La combinación reduce el error reportado, aunque su ventaja en tiempo real depende de cómo se obtuvieron las covariables y los pesos. Se cita la versión de 2009.
 
-### Abdullah y colaboradores (2023)
+## Modelos univariados, multivariados y referentes
 
-**Abdullah y colaboradores (2023)** [@abdullah2023] comparan catorce métodos de predicción utilizando datos trimestrales de 322 bancos de quince países emergentes.
+@crook2012 estudian el volumen agregado de crédito de consumo moroso estadounidense con regresión y ARIMA. En cuatro trimestres reservados (2008-T2 a 2009-T1), el RMSE del ARIMA es 5137 y el de la regresión 5244, frente a 562 y 268 en ajuste, respectivamente (tabla 9). El mejor ajuste de la regresión no implica mejor pronóstico. Los errores corresponden al volumen real de deuda vencida de consumo, expresado en millones de dólares estadounidenses (tabla 7), no al porcentaje de mora.
 
-Según el resumen editorial, *random forest* alcanzó la mayor exactitud, con un 76,10 %. Sin embargo, la unidad de análisis y la métrica utilizada no son directamente comparables con nuestra serie mensual ni con medidas como RMSE o MASE.
+@bofondi2011 modelan la entrada de nuevos créditos problemáticos de hogares y empresas italianos. Con datos de 1990-T1 a 2010-T2, en pronósticos secuenciales de uno a ocho trimestres, el modelo (d), con desempleo, PIB, tasa nominal rezagada tres trimestres y precios de vivienda, obtiene el menor RMSFE para hogares. La figura 4 muestra aproximadamente 0,09 a un trimestre y 0,125 a ocho, en puntos porcentuales del indicador de entrada a cartera problemática; son lecturas gráficas, no cifras tabuladas. El resultado respalda considerar tasas rezagadas, pero los errores también se usan para elegir la especificación y no corresponden a una prueba final independiente.
 
-Debido al acceso restringido, no fue posible verificar todos los detalles de su procedimiento de evaluación.
+@smith2024 compara BVAR y variantes frente al AR(1) para el NPL agregado neozelandés. En la evaluación 2016-T1 a 2023-T4, el cociente RMSE del referente sobre el BVAR es 0,9040, 0,9482, 1,1154 y 1,1077 para uno a cuatro trimestres (tabla 2). El BVAR supera al referente en los dos horizontes mayores, con significancia de Clark–West al 5 % y 10 %, respectivamente. Esto muestra por qué conviene comparar los modelos por horizonte.
 
-### Hincapié Clavijo y Ramírez Cañaveral (2026)
+@vouldis2018 estudian nueve bancos griegos entre 2003-T1 y 2009-T3 y diferencian las carteras de consumo, comercial e hipotecaria. Utilizan modelos autorregresivos con indicadores adicionales y comparan sus pronósticos con una caminata aleatoria. En consumo, la tabla 6 presenta, para ventana recursiva, MSE relativo de 0,38 y MAE relativo de 0,59 con producción industrial, y 0,48 y 0,60 con ventas de supermercados. Se trata de cocientes frente al referente, no de errores en puntos porcentuales. La evaluación se centra en un trimestre adelante y la agregación procede de pronósticos bancarios.
 
-**Hincapié Clavijo y Ramírez Cañaveral (2026)** [@hincapie2026] pronostican el índice de cartera vencida de consumo colombiano mediante modelos VAR, VARX y VECM, utilizando información mensual entre 2017 y 2026.
+## Estacionalidad e incertidumbre predictiva
 
-Evalúan doce pronósticos sucesivos de un paso adelante. El VECM obtuvo un RMSE de 0,0013 y un MAE de 0,0012 en niveles. El VARX registró un RMSE de 0,002180 y un MAE de 0,001921 en primeras diferencias. Estas métricas no son directamente comparables por utilizar transformaciones distintas.
+@akhmetova2026 ajustan un SARIMA(0,1,2)(0,1,1) con periodicidad de doce meses a la mora empresarial de un banco de Kazajistán. La serie contiene 54 observaciones mensuales, de enero de 2021 a junio de 2025. La metodología expresa las variables monetarias en miles de tenge, mientras que la tabla 5 identifica las proyecciones como unidades de préstamos morosos. Por esta diferencia no se atribuye una unidad inequívoca a la variable. El SARIMA se estima hasta septiembre de 2024 y se evalúa entre octubre de 2024 y febrero de 2025. El MAPE de 7,6 % y el R² de 0,49 corresponden a los cinco meses de prueba en conjunto (sección 3.3). La figura 9 presenta intervalos al 95 %, pero no se informa su cobertura empírica.
 
-Es uno de los antecedentes más cercanos a nuestro proyecto. La principal diferencia es que proponemos evaluar de forma específica los horizontes de tres y seis meses.
+@ayvazyan2025 comparan el indicador de vulnerabilidad sistémica con la brecha crédito/PIB en el pronóstico del NPL estadounidense. Durante el período 2001–2023, en el anexo III, las mejores especificaciones bayesianas registran RMSE 0,7 y 1,2 respectivamente; el contraste Diebold–Mariano reporta p = 0,02. Aunque se plantean especificaciones a seis trimestres, el cálculo de errores se describe como evaluación iterativa a un paso con ventana fija de veinte trimestres. Por esta razón, los errores se interpretan como resultados del ejercicio de evaluación descrito, no como errores a seis trimestres ni como una prueba final adicional.
 
-## Dinámica de la mora colombiana
+# Antecedentes explicativos y de estrés (fuera del conteo)
 
-### Gamba-Santamaría, Melo-Velandia y Orozco-Vanegas (2021)
+Los estudios colombianos de la @tbl-antecedentes ayudan a entender la dinámica de la mora, pero no comparan errores de pronóstico. Los trabajos sobre cosechas permiten considerar la composición de la cartera; los de determinantes y cointegración orientan la elección de covariables; y los de estrés y pandemia ayudan a interpretar las perturbaciones de la serie. Por ello no se cuentan dentro de los nueve estudios predictivos.
 
-**Gamba-Santamaría, Melo-Velandia y Orozco-Vanegas (2021)** [@gamba2021] estudian cosechas de créditos de consumo colombianos originados entre 2005 y 2019.
+| Fuente | Enfoque y aporte | Limitación |
+|---------------------|-------------------------|--------------------------|
+| @gamba2021 | Cosechas de consumo; capacidad de pago y riesgo de originación | No compara precisión fuera de muestra |
+| @galvis2023 | Panel dinámico; relación de tasas rezagadas con mora de consumo | Coeficiente explicativo, no mejora predictiva demostrada |
+| @gutierrez2008 | Cointegración y sensibilidad a choques macroeconómicos | Escenarios simulados |
+| @cabrera2012 | Pruebas de resistencia bancaria | Escenarios de estrés, no comparación de errores |
+| @benavides2023 | VARX e impulso-respuesta ante pandemia | Respuestas dinámicas, no errores de pronóstico |
 
-Los autores distinguen los efectos relacionados con la capacidad de pago de los deudores y el riesgo asumido al otorgar préstamos. Encuentran que unas condiciones económicas favorables pueden mejorar la capacidad de pago y, al mismo tiempo, acompañarse de una mayor toma de riesgo.
+: Antecedentes explicativos y de estrés (no incluidos en el conteo predictivo). {#tbl-antecedentes}
 
-El estudio permite comprender mejor la evolución de la mora, aunque no presenta una comparación de errores predictivos equivalente a la nuestra.
+Otros trabajos del dominio ilustran la diferencia entre pronosticar y evaluar un pronóstico. @alfaro2008 estudian el gasto en provisiones en Chile, una variable distinta del ICV. @tori2024 reportan errores de ajuste de SARIMA y @abdullah2023 no precisan el horizonte de su partición de prueba. Por estas razones no se incluyen en la tabla principal.
 
-### Quimbay y Alvarez (2025)
+# Calibración desde la literatura
 
-**Quimbay y Alvarez (2025)** [@quimbay2025] investigan la relación entre los ciclos económicos y los indicadores de cartera y mora colombianos durante 2006–2022.
+Para interpretar la magnitud del error se toma como referencia el VECM de @hincapie2026. En la tabla 12 reportan un RMSE de 0,0013 y un MAE de 0,0012 a un mes. La figura 6 muestra que el ICV está expresado como proporción. Al multiplicar por 100, los errores se expresan en puntos porcentuales:
 
-Utilizan correlaciones con rezagos y modelos VAR. Según el resumen editorial, los resultados de ambos procedimientos son consistentes y muestran relaciones temporales entre las variables.
+$$RMSE_{pp}=100(0{,}0013)=0{,}13\ \text{pp},\qquad MAE_{pp}=100(0{,}0012)=0{,}12\ \text{pp}.$$
 
-Este antecedente respalda el análisis de relaciones rezagadas, pero no fue posible verificar métricas de pronóstico fuera de muestra.
+El RMSE relativo de 2,31 % que reportan los autores se calcula respecto al promedio del ICV de prueba y no equivale al MASE. El RMSE de 0,13 puntos porcentuales sirve como referencia del error a un mes, no como umbral de aceptación para tres o seis meses.
 
-## Modelos macroeconómicos y escenarios de riesgo
+En nuestro trabajo se reportará el RMSE en puntos porcentuales para los horizontes de uno a seis meses, con énfasis en tres y seis meses. La comparación más cercana con el antecedente colombiano es a un mes; aun en ese horizonte será descriptiva por las diferencias de período, muestra y construcción del indicador. El valor de 0,13 pp no constituye un umbral de aceptación para nuestro modelo. Los errores de otros países tampoco se pueden trasladar directamente a nuestra serie, pues algunos corresponden a flujos, saldos monetarios o cocientes respecto a un referente.
 
-### Gutiérrez-Rueda y Vásquez-Escobar (2008)
+# Tabla comparativa
 
-**Gutiérrez-Rueda y Vásquez-Escobar (2008)** [@gutierrez2008] estudian los indicadores de mora colombianos mediante modelos de corrección de errores y pruebas de estrés.
+La @tbl-comparacion resume los nueve estudios. Se conservan las unidades y los horizontes de cada fuente. Cuando el estudio solo presenta un error conjunto del período de prueba, se indica de ese modo. DM: Diebold–Mariano; CW: Clark–West; pp: puntos porcentuales.
 
-Para la cartera de consumo presentan un índice inicial de 6,68 %. Bajo un escenario de contracción económica, alcanzaría 10,65 %; ante un aumento del desempleo, 8,63 %; y con choques simultáneos, 12,41 %.
-
-Los resultados muestran sensibilidad a las condiciones macroeconómicas, pero corresponden a escenarios simulados y no a errores de pronóstico.
-
-### Cabrera-Rodríguez, Gutiérrez-Rueda y Mendoza-Gutiérrez (2012)
-
-**Cabrera-Rodríguez, Gutiérrez-Rueda y Mendoza-Gutiérrez (2012)** [@cabrera2012] desarrollan pruebas de resistencia del sistema bancario colombiano mediante proyecciones macroeconómicas a ocho trimestres.
-
-Encuentran que la mayoría de los bancos analizados podría resistir un deterioro considerable de la actividad económica bajo el escenario evaluado.
-
-Su aporte está en la aplicación de proyecciones de mora al análisis de riesgos, aunque no evalúa su precisión frente a modelos estadísticos de referencia.
-
-### Benavides-Franco y colaboradores (2023)
-
-**Benavides-Franco y colaboradores (2023)** [@benavides2023] analizan los efectos de la pandemia sobre el crédito y la mora en Colombia mediante modelos VARX y funciones de impulso-respuesta.
-
-Identifican efectos persistentes y diferencias entre modalidades crediticias. El estudio muestra la importancia de considerar perturbaciones extraordinarias al analizar estas series.
-
-Sin embargo, sus resultados corresponden a simulaciones y no a una comparación de errores de pronóstico a tres y seis meses.
-
-# Comparación de los estudios
-
-
-## Tabla comparativa
-
-La siguiente tabla resume las nueve investigaciones revisadas. Se presentan los datos, los métodos, los horizontes, las métricas y los resultados principales.
-
-::: {.content-visible when-format="html"}
-
-| Fuente | Datos | Método | Horizonte | Métrica | Resultado |
-|---|---|---|---|---|---|
-| @tori2024 | Albania; mensual | SARIMA y referentes | 12 meses proyectados | RMSE y MAE | RMSE: 0,2211 |
-| @cortes2024 | 8 países; trimestral | Panel frente a AR(1) | 4, 8 y 20 trimestres | MSFE relativo | Colombia: 1,2; 6,3; 1,3 |
-| @abdullah2023 | 322 bancos; 15 países | 14 modelos | No verificado | Exactitud | RF: 76,10 % |
-| @hincapie2026 | Colombia; mensual | VAR, VARX, VECM | 1 paso; 12 evaluaciones | RMSE y MAE | RMSE: 0,0013 |
-| @gamba2021 | Colombia; consumo | Descomposición y VAR | Análisis dinámico | No comparable | Capacidad de pago y riesgo |
-| @quimbay2025 | Colombia; 2006–2022 | Correlaciones y VAR | No verificado | No verificado | Relación con ciclos |
-| @gutierrez2008 | Colombia; mensual | VEC y estrés | Escenarios | Cambio del ICV | 6,68 % a 12,41 % |
-| @cabrera2012 | Colombia; banca | Modelos de estrés | 8 trimestres | No comparable | Resistencia ante choque |
-| @benavides2023 | Colombia; crédito | VARX | Choques simulados | No comparable | Efectos persistentes |
-
-:::
-
-```{=latex}
-\clearpage
-\begin{landscape}
-\begin{table}[p]
-\centering
-\caption{Comparación de los nueve estudios revisados}
-\label{tab:literatura}
-\small
-\renewcommand{\arraystretch}{1.8}
-\setlength{\tabcolsep}{5pt}
-\setlength{\arrayrulewidth}{0.5pt}
-
-\begin{tabularx}{\linewidth}{|p{2.8cm}|X|X|X|X|X|}
-\hline
-\textbf{Fuente} &
-\textbf{Datos} &
-\textbf{Método} &
-\textbf{Horizonte} &
-\textbf{Métrica} &
-\textbf{Resultado principal}\\
-\hline
-
-Kufo et al. (2024) &
-Albania; mora mensual &
-SARIMA y referentes &
-12 meses proyectados &
-RMSE y MAE en estimación &
-RMSE: 0,2211\\
-\hline
-
-Cortés y Soriano (2024) &
-Ocho países; mora trimestral &
-Panel frente a AR(1) &
-4, 8 y 20 trimestres &
-MSFE relativo &
-Colombia, 3SLS: 1,2; 6,3; 1,3\\
-\hline
-
-Abdullah et al. (2023) &
-322 bancos; 15 países &
-14 métodos &
-No verificado &
-Exactitud &
-Random forest: 76,10\%\\
-\hline
-
-Hincapié y Ramírez (2026) &
-Colombia; ICV mensual &
-VAR, VARX y VECM &
-12 pronósticos a un paso &
-RMSE y MAE &
-VECM: RMSE 0,0013\\
-\hline
-
-Gamba-Santamaría et al. (2021) &
-Colombia; consumo &
-Descomposición y VAR &
-Análisis dinámico &
-Sin error comparable &
-Capacidad de pago y riesgo\\
-\hline
-
-Quimbay y Alvarez (2025) &
-Colombia; 2006--2022 &
-Correlaciones y VAR &
-No verificado &
-No verificado &
-Relaciones con el ciclo económico\\
-\hline
-
-Gutiérrez-Rueda y Vásquez-Escobar (2008) &
-Colombia; mora mensual &
-VEC y estrés &
-Escenarios &
-Cambio del ICV &
-Consumo: 6,68\% a 12,41\%\\
-\hline
-
-Cabrera-Rodríguez et al. (2012) &
-Colombia; cartera bancaria &
-Modelos de estrés &
-8 trimestres &
-Sin error comparable &
-Resistencia ante choque adverso\\
-\hline
-
-Benavides-Franco et al. (2023) &
-Colombia; crédito y mora &
-VARX &
-Simulación de choques &
-Sin error comparable &
-Efectos persistentes\\
-\hline
-
-\end{tabularx}
-\end{table}
-\end{landscape}
-\clearpage
-```
-
-
-## Interpretación de la comparación
-
-Los estudios de Kufo, Cortés, Abdullah e Hincapié presentan resultados relacionados con la predicción, aunque emplean diferentes variables, métricas y procedimientos de evaluación.
-
-Las demás investigaciones aportan evidencia sobre los factores asociados con la mora y su comportamiento ante cambios económicos. Esta distinción es importante porque nuestro objetivo es evaluar la precisión de los pronósticos, no únicamente explicar la evolución del indicador.
-
-# Síntesis de la evidencia
-
-## Hallazgos principales
-
-La revisión permite identificar tres aspectos:
-
-1. **La selección del modelo no garantiza buenos pronósticos.** Un ajuste favorable durante la estimación no demuestra un desempeño superior fuera de muestra.
-
-2. **La precisión depende del horizonte.** Los resultados obtenidos a un paso no pueden generalizarse directamente a tres o seis meses.
-
-3. **La mora tiene relaciones con las condiciones económicas.** Los estudios nacionales muestran efectos asociados con variables macroeconómicas y acontecimientos extraordinarios.
-
-## Relación con el proyecto
-
-Los antecedentes respaldan el uso de modelos de series de tiempo para estudiar la mora y muestran la importancia de incorporar una evaluación fuera de muestra.
-
-También sugieren que las variables económicas y las intervenciones pueden ser relevantes, aunque su utilidad predictiva debe comprobarse con los datos y el procedimiento de evaluación del proyecto.
+| Fuente | Datos | Método y referente | Horizonte | Métrica | Resultado reportado y localización |
+|------------|------------------|-----------------|-----------------|-----------|----------------------------|
+| @hincapie2026 | Colombia; ICV consumo; mensual, ene. 2017–ene. 2026, 109 datos | VECM, VARX; no ingenuo ni ETS | 1 mes; 12 orígenes, feb. 2025–ene. 2026 | RMSE, MAE | VECM: 0,0013 y 0,0012 (proporción). Tabla 12, pp. 29–30. No reporta cobertura empírica ni DM. |
+| @sagner2012 | Chile; flujo de cartera vencida; mensual, 1997–2010 | Regresión dinámica; caminata aleatoria | 3, 6, 12 y 24 meses; jul. 2008–jun. 2010; condicionado | ECM, DM | Diferencial de pérdida (3) vs. caminata aleatoria: 0,247 a 3 meses (5 %), 0,023 a 6 meses (no significativo); tabla 7. Cobertura: no reporta en evaluación citada. |
+| @greenidge2009 | Barbados; NPL agregado; trimestral, 1996–2008 | ARIMA, ARDL y combinación | 8 trimestres reservados, 2007–2008; error agregado | RMSE, MAE | ARDL: 0,980 y 0,823 pp; combinación: RMSE 0,206 pp. Tablas 8 y 12. DM y cobertura: no reportados en resultados citados. |
+| @crook2012 | EE. UU.; volumen moroso de consumo; trimestral, 1987–2009 | Regresión y ARIMA | 4 trimestres reservados, 2008-T2–2009-T1 | RMSE | ARIMA 5137 frente a regresión 5244 (millones de USD reales); tabla 9. DM y cobertura: no reportados en tabla. |
+| @bofondi2011 | Italia; entrada de nuevos créditos problemáticos; trimestral, 1990-T1–2010-T2 | Regresión dinámica; especificaciones alternativas | 1–8 trimestres; origen sucesivo | RMSFE | Modelo (d) hogares: aprox. 0,09 pp a 1 y 0,125 pp a 8 (lectura gráfica); figura 4. DM y cobertura: no reportados en figura. |
+| @smith2024 | Nueva Zelanda; NPL total; trimestral, 1996-T2–2023-T4 | BVAR y variantes; AR(1) | 1–4 trimestres; 2016–2023 | RMSE relativo, CW | Cociente referente/BVAR: 0,9040; 0,9482; 1,1154; 1,1077. Tabla 2. Cobertura: no reportada en tabla. |
+| @vouldis2018 | Grecia; nueve bancos, NPL por cartera; trimestral, 2003-T1–2009-T3 | AR-X y panel dinámico; caminata aleatoria | 1 trimestre; 11 evaluaciones, 2007-T1–2009-T3; ventanas recursivas y móviles | MSE y MAE relativos | Consumo, producción industrial: 0,38 y 0,59; tabla 6. Conjunto de confianza de modelos; cobertura no reportada en tabla. |
+| @akhmetova2026 | Kazajistán; mora empresarial (unidad ambigua); mensual, ene. 2021–jun. 2025, 54 datos | SARIMA (0,1,2)(0,1,1) anual | 5 meses reservados, oct. 2024–feb. 2025; error conjunto | MAPE, R² | 7,6 % y 0,49; sección 3.3. Intervalos al 95 %; no reporta tasa de cobertura. |
+| @ayvazyan2025 | EE. UU.; NPL total; trimestral, 2001–2023 | BMA con indicador de vulnerabilidad vs. brecha crédito/PIB | Evaluación iterativa a un paso; ventana de 20 trimestres | RMSE, DM | 0,7 vs. 1,2; DM p = 0,02; anexo III. No se asignan los errores a 6 trimestres. Cobertura no reportada en comparación. |
+
+: Comparación de nueve estudios predictivos sobre la mora y su dominio. {#tbl-comparacion}
+
+Los errores no son comparables entre estudios cuando cambian la variable, la unidad o el horizonte.
 
 # Brecha de investigación
 
-## Qué se conoce
+Los estudios revisados muestran que añadir variables o aumentar la complejidad del modelo no garantiza una mejora en el pronóstico. En Estados Unidos, la regresión de @crook2012 tiene mejor ajuste, pero pierde frente al ARIMA fuera de muestra. En Nueva Zelanda, el BVAR de @smith2024 supera al AR(1) en los horizontes mayores; en Chile, @sagner2012 encuentra que la caminata aleatoria es competitiva a corto plazo.
 
-La literatura muestra que la mora crediticia tiene dependencia temporal y se relaciona con variables como las tasas de interés, el desempleo y la actividad económica.
+De los nueve estudios, tres utilizan datos mensuales y seis trimestrales. El único sobre el ICV mensual de consumo colombiano evalúa doce pronósticos de un mes. El estudio chileno sí evalúa tres y seis meses, pero pronostica un flujo de mora con covariables observadas durante la prueba. El de Kazajistán presenta un error conjunto para cinco meses. Dos estudios aplican Diebold–Mariano [@sagner2012; @ayvazyan2025], uno Clark–West [@smith2024] y otro un conjunto de confianza de modelos [@vouldis2018]. En las evaluaciones de la @tbl-comparacion, ninguno reporta MASE ni cobertura empírica, aunque al menos dos presentan intervalos [@hincapie2026; @akhmetova2026].
 
-Existen investigaciones que utilizan SARIMA, modelos multivariados y aprendizaje automático para estudiar o pronosticar su evolución.
+La evidencia revisada deja abierta la evaluación conjunta del error y la incertidumbre de los pronósticos mensuales de consumo a tres y seis meses, utilizando solo información disponible en cada origen. En respuesta a esta brecha, nuestro trabajo parte de modelos ARIMA y SARIMA y llega, tras la identificación y el diagnóstico en entrenamiento, a una regresión con errores ARIMA(1,1,0), dos rampas de intervención por los alivios de 2020, efectos mensuales fijos y el promedio de la tasa de interés de consumo rezagada seis, siete y ocho meses. La evaluación utiliza 25 orígenes comunes con ventana creciente y horizontes de uno a seis meses, con énfasis en tres y seis meses.
 
-## Qué falta por evaluar
+## Implicaciones de la literatura para el diseño del trabajo
 
-Los antecedentes presentan diferencias en las series, frecuencias, horizontes y métricas. Algunos reportan errores durante la estimación, otros evalúan un solo paso y otros se concentran en escenarios de riesgo.
+La evidencia de @crook2012 justifica distinguir el ajuste histórico de la capacidad predictiva; por ello la comparación se realiza fuera de la muestra inicial. Los resultados de @sagner2012 y @vouldis2018 respaldan el uso de referentes sencillos, mientras que @smith2024 muestra que la precisión relativa puede cambiar con el horizonte. La incorporación de la tasa rezagada es consistente con la evidencia de @bofondi2011, aunque la especificación y los rezagos concretos se determinan con la serie colombiana, no por traslado directo de sus resultados. Los antecedentes sobre la pandemia y el deterioro crediticio orientan la consideración de intervenciones; sus coeficientes no se interpretan como efectos causales. Por último, la ausencia de cobertura empírica en los resultados comparados motiva evaluar tanto la precisión puntual como la incertidumbre.
 
-En los trabajos revisados no encontramos una comparación directamente equivalente entre un SARIMA con intervención y tasa de interés rezagada, un referente ingenuo estacional y un método de suavizamiento exponencial para pronosticar la mora mensual de consumo colombiana a tres y seis meses.
+### Elección de los referentes de pronóstico
 
-## Contribución del proyecto
+Hyndman y Athanasopoulos (2021) distinguen el ingenuo simple, que utiliza la última observación disponible, del ingenuo estacional, que reproduce el valor correspondiente al mismo período del ciclo anterior. Ambos constituyen referentes sencillos para evaluar si una especificación de mayor complejidad aporta capacidad predictiva.
 
-Nuestra investigación propone realizar esa comparación mediante una evaluación fuera de muestra, considerando por separado ambos horizontes.
+En una etapa preliminar del proyecto se compararon ambos referentes utilizando el histórico oficial del índice de mora de consumo hasta diciembre de 2023. El ingenuo simple presentó menores errores en los horizontes de tres y seis meses.
 
-Buscamos determinar si el SARIMA propuesto reduce el error frente a los referentes, sin asumir que un modelo más complejo necesariamente tendrá mejor desempeño.
+En la validación definitiva se utilizó el ingenuo estacional como referente del comportamiento mensual recurrente de la serie, junto con un modelo de suavizamiento exponencial ETS seleccionado mediante AICc. Esta comparación permite evaluar si la incorporación de la dinámica autorregresiva, las intervenciones y la tasa de interés rezagada mejora los pronósticos respecto a los referentes establecidos.
 
+La evaluación se desarrolla mediante 25 orígenes móviles comunes, considerando horizontes de uno a seis meses, con énfasis en tres y seis meses. Se emplean RMSE, MASE, cobertura de los intervalos de predicción y la prueba unilateral de Diebold–Mariano con corrección de Harvey–Leybourne–Newbold y ajuste de Holm para las doce comparaciones.
+
+La ausencia del ingenuo simple en la validación definitiva constituye una limitación del alcance comparativo. Por tanto, las conclusiones sobre superioridad predictiva se restringen a los referentes efectivamente evaluados y no se generalizan a otros modelos.
 # Declaración de uso de inteligencia artificial
 
-Se utilizaron herramientas de inteligencia artificial como apoyo para organizar la revisión de literatura, mejorar la claridad de la redacción, estructurar la tabla comparativa y revisar la sintaxis del documento Quarto.
+| Herramienta | Tarea | Alcance |
+|-------------|----------------------|-------------------------------------------|
+| ChatGPT | Búsqueda, revisión y redacción | Identificación y consulta de fuentes, extracción de resultados, elaboración y revisión de borradores, tabla comparativa y brecha. Los resultados corresponden a las publicaciones citadas. |
+| ChatGPT | Gestión bibliográfica y formato | Corrección de metadatos y codificación UTF-8, preparación del QMD y el BIB, y comprobación del renderizado de revisión. |
+| ChatGPT | Recuperación del archivo fuente | Reconstrucción del QMD a partir del PDF definitivo y del BIB aportados por el equipo, con conservación del contenido y conversión de las citas a claves bibliográficas. |
+| ChatGPT | Consolidación metodológica | Revisión de la coherencia entre el H3, el protocolo implementado en H5 y las retroalimentaciones; recuperación de la comparación preliminar de ingenuos de la rama anterior y armonización documental con la validación definitiva del H5. No se generaron nuevos resultados estadísticos. |
 
 # Referencias {.unnumbered}
 

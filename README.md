@@ -129,3 +129,74 @@ entrenamiento va hasta diciembre de 2023.
 Las figuras de la construcción del modelo quedan en `figuras/modelo/`: partición, media y
 variabilidad por año, serie original y transformada, diferenciaciones candidatas y ACF y PACF de la
 serie con diferencia regular.
+
+## Aplicación interactiva Shiny — Hito 6
+
+La aplicación permite consultar pronósticos de la mora de consumo
+utilizando la especificación estadística seleccionada en H4
+y validada en H5.
+
+### Ejecución
+
+Desde la raíz del repositorio, restaurar las dependencias:
+
+```sh
+Rscript -e 'renv::restore(prompt = FALSE)'
+```
+
+Iniciar la aplicación:
+
+```sh
+Rscript -e 'shiny::runApp("app", host = "127.0.0.1", port = 8002)'
+```
+
+Abrir http://127.0.0.1:8002 en el navegador.
+
+En GitHub Codespaces se puede utilizar:
+
+```sh
+Rscript -e 'shiny::runApp("app", host = "0.0.0.0", port = 8002, launch.browser = FALSE)'
+```
+
+Abrir el puerto 8002 desde la pestaña PORTS de Codespaces.
+
+### Funcionalidades
+
+- Selección de fecha de corte desde diciembre de 2023.
+- Horizonte de pronóstico entre uno y seis meses.
+- Consulta con datos procesados o actualización desde las API oficiales.
+- Reestimación del modelo ARIMA con regresoras.
+- Pronósticos puntuales e intervalos gaussianos al 80 % y 95 %.
+- Gráficas, tablas e interpretación automática.
+- Controles de convergencia y disponibilidad de información.
+- Validación de parámetros incorrectos.
+
+Si los archivos procesados no existen, seleccionar la actualización
+desde las API oficiales.
+
+### Casos de prueba verificados
+
+| Fecha de corte | Horizonte | Mora observada | Pronóstico final |
+|---|---:|---:|---:|
+| 2026-07-31 | 6 meses | 4,89 % | 5,32 % |
+| 2026-06-30 | 3 meses | 4,98 % | 4,86 % |
+| 2026-07-31 | 1 mes | 4,89 % | 4,83 % |
+
+También se comprobó el rechazo de fechas que no corresponden
+al último día del mes y la actualización desde las API oficiales.
+
+Los resultados pueden variar si las fuentes oficiales revisan
+posteriormente sus datos.
+
+### Dependencias
+
+Shiny 1.11.1 y sus dependencias se encuentran registrados en
+renv.lock. Se conservaron las versiones de los paquetes originales.
+
+El paquete uroot se conserva porque se utiliza indirectamente
+en la prueba de Canova-Hansen mediante forecast::nsdiffs().
+Por esta razón, renv::status() puede indicar que no detecta
+su utilización directa.
+
+La aplicación no modifica los procedimientos ni los resultados
+de la validación histórica del H5.

@@ -9,6 +9,10 @@ Esteban Daza Palomino, Juan David Garro Arboleda y Sara Jurado Giraldo.
 ETS automático, Holt–Winters aditivo y naive estacional. La función usa la información
 hasta el origen y permite horizontes de uno a seis meses por el rezago de la tasa.
 
+`R/consulta.R` expone `consultar_mora()` para generar una consulta con fecha de corte
+y horizonte parametrizables. La función reutiliza el modelo final y los referentes de
+`R/pronostico.R`, valida fechas, datos e intervalos, y devuelve resultados con auditoría.
+
 ## Bases de datos
 
 | Base | Fuente | Identificador | Cobertura | Uso |
@@ -44,6 +48,7 @@ R/                    funciones propias
   intervencion.R        rampas, ficticias y regresión con errores SARIMA
   tasa.R                regresoras rezagadas y correlación preblanqueada
   pronostico.R          validación mensual y piloto con cuatro modelos
+  consulta.R            consulta parametrizada con auditoría para el Hito 6
 analisis/             scripts que se ejecutan, en orden
   01_construir_serie.R  serie, tasa, validación y características
   02_particion.R        paso 1 de la solución: muestra y fecha de corte

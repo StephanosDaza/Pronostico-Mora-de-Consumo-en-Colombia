@@ -1,0 +1,1416 @@
+# Bootstrapping renv 1.1.5 ---------------------------------------------------
+- Downloading renv ... OK
+- Installing renv  ... OK
+
+- One or more packages recorded in the lockfile are not installed.
+- Use `renv::status()` for more details.
+The following required system packages are not installed:
+- pandoc  [required by knitr, rmarkdown]
+The R packages depending on these system packages may fail to install.
+
+An administrator can install these packages with:
+- sudo apt install pandoc
+
+The following package(s) will be updated:
+
+# CRAN -----------------------------------------------------------------------
+- anytime          [* -> 0.3.13]
+- base64enc        [* -> 0.1-6]
+- BH               [* -> 1.90.0-1]
+- bit              [* -> 4.6.0]
+- bit64            [* -> 4.8.0]
+- bslib            [* -> 0.10.0]
+- cachem           [* -> 1.1.0]
+- cellranger       [* -> 1.1.0]
+- cli              [* -> 3.6.6]
+- clipr            [* -> 0.8.0]
+- colorspace       [* -> 2.1-2]
+- commonmark       [* -> 2.0.0]
+- cpp11            [* -> 0.5.4]
+- crayon           [* -> 1.5.3]
+- digest           [* -> 0.6.39]
+- distributional   [* -> 0.7.0]
+- dplyr            [* -> 1.2.1]
+- evaluate         [* -> 1.0.5]
+- fabletools       [* -> 0.6.1]
+- farver           [* -> 2.1.2]
+- fastmap          [* -> 1.2.0]
+- feasts           [* -> 0.5.0]
+- fontawesome      [* -> 0.5.3]
+- forecast         [* -> 9.0.2]
+- fracdiff         [* -> 1.5-3]
+- fs               [* -> 2.1.0]
+- generics         [* -> 0.1.4]
+- ggdist           [* -> 3.3.3]
+- ggplot2          [* -> 4.0.3]
+- ggtime           [* -> 0.2.0]
+- glue             [* -> 1.8.1]
+- gtable           [* -> 0.3.6]
+- highr            [* -> 0.12]
+- hms              [* -> 1.1.4]
+- htmltools        [* -> 0.5.9]
+- httpuv           [* -> 1.6.17]
+- isoband          [* -> 0.3.0]
+- jquerylib        [* -> 0.1.4]
+- jsonlite         [* -> 2.0.0]
+- knitr            [* -> 1.51]
+- labeling         [* -> 0.4.3]
+- later            [* -> 1.4.8]
+- lifecycle        [* -> 1.0.5]
+- lmtest           [* -> 0.9-40]
+- lubridate        [* -> 1.9.5]
+- magrittr         [* -> 2.0.5]
+- memoise          [* -> 2.0.1]
+- mime             [* -> 0.13]
+- numDeriv         [* -> 2016.8-1.1]
+- otel             [* -> 0.3.0]
+- pillar           [* -> 1.11.1]
+- pkgconfig        [* -> 2.0.3]
+- prettyunits      [* -> 1.2.0]
+- progress         [* -> 1.2.3]
+- progressr        [* -> 0.19.0]
+- promises         [* -> 1.5.0]
+- purrr            [* -> 1.2.2]
+- quadprog         [* -> 1.5-8]
+- R6               [* -> 2.6.1]
+- rappdirs         [* -> 0.3.4]
+- RColorBrewer     [* -> 1.1-3]
+- Rcpp             [* -> 1.1.1]
+- RcppArmadillo    [* -> 15.2.6-1]
+- readr            [* -> 2.2.0]
+- readxl           [* -> 1.4.5]
+- rematch          [* -> 2.0.0]
+- rlang            [* -> 1.2.0]
+- rmarkdown        [* -> 2.31]
+- S7               [* -> 0.2.2]
+- sass             [* -> 0.4.10]
+- scales           [* -> 1.4.0]
+- shiny            [* -> 1.11.1]
+- slider           [* -> 0.3.3]
+- sourcetools      [* -> 0.1.7-2]
+- stringi          [* -> 1.8.7]
+- stringr          [* -> 1.6.0]
+- tibble           [* -> 3.3.1]
+- tidyr            [* -> 1.3.2]
+- tidyselect       [* -> 1.2.1]
+- timechange       [* -> 0.4.0]
+- timeDate         [* -> 4052.112]
+- tinytex          [* -> 0.59]
+- tsibble          [* -> 1.2.0]
+- tzdb             [* -> 0.5.0]
+- urca             [* -> 1.3-4]
+- uroot            [* -> 2.1-3]
+- utf8             [* -> 1.2.6]
+- vctrs            [* -> 0.7.3]
+- viridisLite      [* -> 0.4.3]
+- vroom            [* -> 1.7.1]
+- warp             [* -> 0.2.3]
+- withr            [* -> 3.0.2]
+- xfun             [* -> 0.57]
+- xtable           [* -> 1.8-8]
+- yaml             [* -> 2.3.12]
+- zoo              [* -> 1.8-15]
+
+# Installing packages --------------------------------------------------------
+- Installing BH ...                             OK [linked from cache]
+- Installing R6 ...                             OK [linked from cache]
+- Installing RColorBrewer ...                   OK [linked from cache]
+- Installing Rcpp ...                           OK [linked from cache]
+- Installing RcppArmadillo ...                  OK [linked from cache]
+- Installing S7 ...                             OK [linked from cache]
+- Installing anytime ...                        OK [linked from cache]
+- Installing base64enc ...                      OK [linked from cache]
+- Installing bit ...                            OK [linked from cache]
+- Installing bit64 ...                          OK [linked from cache]
+- Installing rlang ...                          OK [linked from cache]
+- Installing fastmap ...                        OK [linked from cache]
+- Installing cachem ...                         OK [linked from cache]
+- Installing digest ...                         OK [linked from cache]
+- Installing htmltools ...                      OK [linked from cache]
+- Installing jquerylib ...                      OK [linked from cache]
+- Installing jsonlite ...                       OK [linked from cache]
+- Installing cli ...                            OK [linked from cache]
+- Installing lifecycle ...                      OK [linked from cache]
+- Installing memoise ...                        OK [linked from cache]
+- Installing mime ...                           OK [linked from cache]
+- Installing fs ...                             OK [linked from cache]
+- Installing rappdirs ...                       OK [linked from cache]
+- Installing sass ...                           OK [linked from cache]
+- Installing bslib ...                          OK [linked from cache]
+- Installing rematch ...                        OK [linked from cache]
+- Installing magrittr ...                       OK [linked from cache]
+- Installing glue ...                           OK [linked from cache]
+- Installing utf8 ...                           OK [linked from cache]
+- Installing vctrs ...                          OK [linked from cache]
+- Installing pillar ...                         OK [linked from cache]
+- Installing pkgconfig ...                      OK [linked from cache]
+- Installing tibble ...                         OK [linked from cache]
+- Installing cellranger ...                     OK [linked from cache]
+- Installing clipr ...                          OK [linked from cache]
+- Installing colorspace ...                     OK [linked from cache]
+- Installing commonmark ...                     OK [linked from cache]
+- Installing cpp11 ...                          OK [linked from cache]
+- Installing crayon ...                         OK [linked from cache]
+- Installing generics ...                       OK [linked from cache]
+- Installing numDeriv ...                       OK [linked from cache]
+- Installing distributional ...                 OK [linked from cache]
+- Installing withr ...                          OK [linked from cache]
+- Installing tidyselect ...                     OK [linked from cache]
+- Installing dplyr ...                          OK [linked from cache]
+- Installing evaluate ...                       OK [linked from cache]
+- Installing timechange ...                     OK [linked from cache]
+- Installing lubridate ...                      OK [linked from cache]
+- Installing tsibble ...                        OK [linked from cache]
+- Installing gtable ...                         OK [linked from cache]
+- Installing isoband ...                        OK [linked from cache]
+- Installing farver ...                         OK [linked from cache]
+- Installing labeling ...                       OK [linked from cache]
+- Installing viridisLite ...                    OK [linked from cache]
+- Installing scales ...                         OK [linked from cache]
+- Installing ggplot2 ...                        OK [linked from cache]
+- Installing purrr ...                          OK [linked from cache]
+- Installing stringi ...                        OK [linked from cache]
+- Installing stringr ...                        OK [linked from cache]
+- Installing tidyr ...                          OK [linked from cache]
+- Installing progressr ...                      OK [linked from cache]
+- Installing quadprog ...                       OK [linked from cache]
+- Installing ggdist ...                         OK [linked from cache]
+- Installing fabletools ...                     OK [linked from cache]
+- Installing warp ...                           OK [linked from cache]
+- Installing slider ...                         OK [linked from cache]
+- Installing ggtime ...                         OK [linked from cache]
+- Installing feasts ...                         OK [linked from cache]
+- Installing fontawesome ...                    OK [linked from cache]
+- Installing fracdiff ...                       OK [linked from cache]
+- Installing zoo ...                            OK [linked from cache]
+- Installing lmtest ...                         OK [linked from cache]
+- Installing timeDate ...                       OK [linked from cache]
+- Installing urca ...                           OK [linked from cache]
+- Installing forecast ...                       OK [linked from cache]
+- Installing xfun ...                           OK [linked from cache]
+- Installing highr ...                          OK [linked from cache]
+- Installing hms ...                            OK [linked from cache]
+- Installing later ...                          OK [linked from cache]
+- Installing otel ...                           OK [linked from cache]
+- Installing promises ...                       OK [linked from cache]
+- Installing httpuv ...                         OK [linked from cache]
+- Installing yaml ...                           OK [linked from cache]
+- Installing knitr ...                          OK [linked from cache]
+- Installing prettyunits ...                    OK [linked from cache]
+- Installing progress ...                       OK [linked from cache]
+- Installing tzdb ...                           OK [linked from cache]
+- Installing vroom ...                          OK [linked from cache]
+- Installing readr ...                          OK [linked from cache]
+- Installing readxl ...                         OK [linked from cache]
+- Installing tinytex ...                        OK [linked from cache]
+- Installing rmarkdown ...                      OK [linked from cache]
+- Installing xtable ...                         OK [linked from cache]
+- Installing sourcetools ...                    OK [linked from cache]
+- Installing shiny ...                          OK [linked from cache]
+- Installing uroot ...                          OK [linked from cache]
+
+Ejecutando analisis/01_construir_serie.R
+
+Attaching package: ‘dplyr’
+
+The following objects are masked from ‘package:stats’:
+
+    filter, lag
+
+The following objects are masked from ‘package:base’:
+
+    intersect, setdiff, setequal, union
+
+`curl` package not installed, falling back to using `url()`
+`curl` package not installed, falling back to using `url()`
+Validación: 108 meses, diferencia máxima 0.0123 puntos porcentuales
+# A tibble: 139 × 6
+   fecha      n_entidades   saldo vigente vencida mora_pct
+   <date>           <int>   <dbl>   <dbl>   <dbl>    <dbl>
+ 1 2015-01-01          46 8.97e13 8.56e13 4.09e12     4.56
+ 2 2015-02-01          47 9.04e13 8.62e13 4.22e12     4.67
+ 3 2015-03-01          47 9.14e13 8.72e13 4.25e12     4.65
+ 4 2015-04-01          47 9.23e13 8.78e13 4.45e12     4.82
+ 5 2015-05-01          47 9.30e13 8.85e13 4.57e12     4.91
+ 6 2015-06-01          47 9.45e13 8.99e13 4.63e12     4.90
+ 7 2015-07-01          47 9.53e13 9.09e13 4.45e12     4.67
+ 8 2015-08-01          47 9.62e13 9.17e13 4.52e12     4.70
+ 9 2015-09-01          47 9.72e13 9.28e13 4.47e12     4.60
+10 2015-10-01          46 9.81e13 9.36e13 4.52e12     4.60
+11 2015-11-01          46 9.94e13 9.47e13 4.69e12     4.72
+12 2015-12-01          46 1.00e14 9.57e13 4.47e12     4.46
+# ℹ 127 more rows
+# A tibble: 237 × 2
+   fecha      tibc_consumo
+   <date>            <dbl>
+ 1 2007-04-01         16.8
+ 2 2007-05-01         16.8
+ 3 2007-06-01         16.8
+ 4 2007-07-01         19.0
+ 5 2007-08-01         19.0
+ 6 2007-09-01         19.0
+ 7 2007-10-01         21.3
+ 8 2007-11-01         21.3
+ 9 2007-12-01         21.3
+10 2008-01-01         21.8
+11 2008-02-01         21.8
+12 2008-03-01         21.8
+# ℹ 225 more rows
+# A tibble: 108 × 5
+   fecha      mora_construida icv_oficial icv_con_castigos diferencia
+   <date>               <dbl>       <dbl>            <dbl>      <dbl>
+ 1 2015-01-01            4.56        4.55             11.3   0.00376 
+ 2 2015-02-01            4.67        4.67             11.2  -0.00595 
+ 3 2015-03-01            4.65        4.66             11.8  -0.00487 
+ 4 2015-04-01            4.82        4.83             11.9  -0.00490 
+ 5 2015-05-01            4.91        4.91             12.1   0.00179 
+ 6 2015-06-01            4.90        4.90             12.1   0.00219 
+ 7 2015-07-01            4.67        4.67             12.1   0.00132 
+ 8 2015-08-01            4.70        4.70             12.1   0.00137 
+ 9 2015-09-01            4.60        4.60             12.0   0.000969
+10 2015-10-01            4.60        4.60             12.1   0.00222 
+11 2015-11-01            4.72        4.72             12.2   0.000693
+12 2015-12-01            4.46        4.46             12.0   0.000344
+# ℹ 96 more rows
+# A tibble: 1 × 18
+  meses desde      hasta      entidades_min entidades_max entidades_ultimo
+  <int> <date>     <date>             <int>         <int>            <int>
+1   139 2015-01-01 2026-07-01            41            47               45
+  mora_min fecha_min  mora_max fecha_max  mora_ultima volatilidad_pp
+     <dbl> <date>        <dbl> <date>           <dbl>          <dbl>
+1     3.06 2020-07-01     8.43 2023-11-01        4.89          0.241
+  fuerza_estacional efecto_diciembre_pp dic_menor_nov caida_alivios_pp
+              <dbl>               <dbl> <chr>                    <dbl>
+1             0.750              -0.182 10/11                    -1.86
+  rezago_tasa corr_tasa
+        <int>     <dbl>
+1           9     0.600
+
+Ejecutando analisis/02_particion.R
+# A tibble: 10 × 2
+   concepto            valor     
+   <chr>               <chr>     
+ 1 entrenamiento_desde 2015-01-01
+ 2 entrenamiento_hasta 2023-12-01
+ 3 meses_entrenamiento 108       
+ 4 evaluacion_desde    2024-01-01
+ 5 evaluacion_hasta    2026-07-01
+ 6 meses_evaluacion    31        
+ 7 meses_necesarios    30        
+ 8 primer_origen       2023-12-01
+ 9 ultimo_origen       2025-12-01
+10 ultimo_pronostico   2026-06-01
+
+Ejecutando analisis/03_transformacion.R
+# A tibble: 2 × 2
+  muestra                                lambda
+  <chr>                                   <dbl>
+1 Entrenamiento (2015 a 2023)             1.25 
+2 Antes de los alivios (2015 a feb-2020) -0.900
+# A tibble: 9 × 5
+   anio media desviacion rango desviacion_cambio
+  <dbl> <dbl>      <dbl> <dbl>             <dbl>
+1  2015  4.69      0.135 0.452             0.139
+2  2016  4.96      0.167 0.660             0.143
+3  2017  5.80      0.293 0.961             0.158
+4  2018  5.85      0.270 0.925             0.138
+5  2019  5.16      0.221 0.699             0.126
+6  2020  4.71      1.12  3.36              0.590
+7  2021  5.51      0.678 2.15              0.161
+8  2022  4.81      0.370 1.10              0.104
+9  2023  7.42      0.768 2.53              0.219
+# A tibble: 3 × 3
+  años                            correlacion_desviacio…¹ correlacion_desviaci…²
+  <chr>                                             <dbl>                  <dbl>
+1 Todos los años de entrenamiento                   0.221                 -0.131
+2 Sin 2020 y 2021                                   0.874                  0.894
+3 Sin 2020, 2021 y 2023                             0.330                  0.525
+# ℹ abbreviated names: ¹​correlacion_desviacion_nivel,
+#   ²​correlacion_desviacion_cambio
+
+Ejecutando analisis/04_integracion.R
+# A tibble: 8 × 6
+  muestra                                diferencia                      n
+  <chr>                                  <chr>                       <int>
+1 Entrenamiento (2015 a 2023)            Sin diferenciar               108
+2 Entrenamiento (2015 a 2023)            Regular (∇)                   107
+3 Entrenamiento (2015 a 2023)            Estacional (∇12)               96
+4 Entrenamiento (2015 a 2023)            Regular y estacional (∇∇12)    95
+5 Antes de los alivios (2015 a feb-2020) Sin diferenciar                62
+6 Antes de los alivios (2015 a feb-2020) Regular (∇)                    61
+7 Antes de los alivios (2015 a feb-2020) Estacional (∇12)               50
+8 Antes de los alivios (2015 a feb-2020) Regular y estacional (∇∇12)    49
+  varianza   acf_1  acf_12
+     <dbl>   <dbl>   <dbl>
+1   0.954   0.923  -0.154 
+2   0.0666  0.475   0.0904
+3   1.72    0.947  -0.358 
+4   0.123   0.627  -0.468 
+5   0.259   0.941   0.233 
+6   0.0204 -0.0902  0.521 
+7   0.376   0.972   0.0950
+8   0.0154  0.114  -0.322 
+# A tibble: 8 × 8
+  muestra                                diferencia                  kpss_estad
+  <chr>                                  <chr>                            <dbl>
+1 Entrenamiento (2015 a 2023)            Sin diferenciar                  0.417
+2 Entrenamiento (2015 a 2023)            Regular (∇)                      0.145
+3 Entrenamiento (2015 a 2023)            Estacional (∇12)                 0.319
+4 Entrenamiento (2015 a 2023)            Regular y estacional (∇∇12)      0.104
+5 Antes de los alivios (2015 a feb-2020) Sin diferenciar                  0.634
+6 Antes de los alivios (2015 a feb-2020) Regular (∇)                      0.423
+7 Antes de los alivios (2015 a feb-2020) Estacional (∇12)                 0.818
+8 Antes de los alivios (2015 a feb-2020) Regular y estacional (∇∇12)      0.309
+  kpss_critico_5 kpss_rechaza adf_estad adf_critico_5 adf_rechaza
+           <dbl> <lgl>            <dbl>         <dbl> <lgl>      
+1          0.463 FALSE           -1.83          -2.88 FALSE      
+2          0.463 FALSE           -3.32          -2.88 TRUE       
+3          0.463 FALSE           -1.32          -2.89 FALSE      
+4          0.463 FALSE           -4.54          -2.89 TRUE       
+5          0.463 TRUE            -3.83          -2.89 TRUE       
+6          0.463 FALSE           -0.628         -2.89 FALSE      
+7          0.463 TRUE            -0.373         -2.93 FALSE      
+8          0.463 FALSE           -3.33          -2.93 TRUE       
+# A tibble: 16 × 4
+   muestra                                prueba                       
+   <chr>                                  <chr>                        
+ 1 Entrenamiento (2015 a 2023)            ndiffs con KPSS (regular)    
+ 2 Entrenamiento (2015 a 2023)            ndiffs con ADF (regular)     
+ 3 Entrenamiento (2015 a 2023)            nsdiffs por fuerza estacional
+ 4 Entrenamiento (2015 a 2023)            nsdiffs con OCSB             
+ 5 Entrenamiento (2015 a 2023)            nsdiffs con Canova-Hansen    
+ 6 Entrenamiento (2015 a 2023)            nsdiffs por fuerza estacional
+ 7 Entrenamiento (2015 a 2023)            nsdiffs con OCSB             
+ 8 Entrenamiento (2015 a 2023)            nsdiffs con Canova-Hansen    
+ 9 Antes de los alivios (2015 a feb-2020) ndiffs con KPSS (regular)    
+10 Antes de los alivios (2015 a feb-2020) ndiffs con ADF (regular)     
+11 Antes de los alivios (2015 a feb-2020) nsdiffs por fuerza estacional
+12 Antes de los alivios (2015 a feb-2020) nsdiffs con OCSB             
+13 Antes de los alivios (2015 a feb-2020) nsdiffs con Canova-Hansen    
+14 Antes de los alivios (2015 a feb-2020) nsdiffs por fuerza estacional
+15 Antes de los alivios (2015 a feb-2020) nsdiffs con OCSB             
+16 Antes de los alivios (2015 a feb-2020) nsdiffs con Canova-Hansen    
+   sobre              diferencias
+   <chr>                    <dbl>
+ 1 serie                        1
+ 2 serie                        1
+ 3 serie                        0
+ 4 serie                        0
+ 5 serie                        0
+ 6 diferencia regular           0
+ 7 diferencia regular           0
+ 8 diferencia regular           0
+ 9 serie                        2
+10 serie                        1
+11 serie                        1
+12 serie                        0
+13 serie                        0
+14 diferencia regular           1
+15 diferencia regular           0
+16 diferencia regular           0
+
+Ejecutando analisis/05_identificacion.R
+# A tibble: 10 × 6
+   rezago     ACF    PACF banda acf_fuera pacf_fuera
+    <dbl>   <dbl>   <dbl> <dbl> <lgl>     <lgl>     
+ 1      1  0.475   0.475  0.189 TRUE      TRUE      
+ 2      2  0.288   0.0810 0.189 TRUE      FALSE     
+ 3      3  0.105  -0.0774 0.189 FALSE     FALSE     
+ 4      4 -0.107  -0.195  0.189 FALSE     TRUE      
+ 5      5 -0.0976  0.0321 0.189 FALSE     FALSE     
+ 6      6 -0.0625  0.0528 0.189 FALSE     FALSE     
+ 7     12  0.0904  0.165  0.189 FALSE     FALSE     
+ 8     13 -0.154  -0.320  0.189 FALSE     TRUE      
+ 9     24  0.0880  0.132  0.189 FALSE     FALSE     
+10     36  0.119   0.0270 0.189 FALSE     FALSE     
+# A tibble: 10 × 6
+   rezago     ACF    PACF banda acf_fuera pacf_fuera
+    <dbl>   <dbl>   <dbl> <dbl> <lgl>     <lgl>     
+ 1      1 -0.0902 -0.0902 0.251 FALSE     FALSE     
+ 2      2  0.0912  0.0837 0.251 FALSE     FALSE     
+ 3      3  0.110   0.127  0.251 FALSE     FALSE     
+ 4      4 -0.0287 -0.0162 0.251 FALSE     FALSE     
+ 5      5  0.106   0.0829 0.251 FALSE     FALSE     
+ 6      6  0.0974  0.109  0.251 FALSE     FALSE     
+ 7     12  0.521   0.519  0.251 TRUE      TRUE      
+ 8     13 -0.147  -0.0572 0.251 FALSE     FALSE     
+ 9     24  0.336   0.171  0.251 TRUE      FALSE     
+10     36  0.192  -0.181  0.251 FALSE     FALSE     
+# A tibble: 2 × 7
+  muestra                                    p     q     P     Q
+  <chr>                                  <int> <int> <int> <int>
+1 Entrenamiento (2015 a 2023)                0     3     2     0
+2 Antes de los alivios (2015 a feb-2020)     0     0     1     0
+  modelo                  aicc
+  <chr>                  <dbl>
+1 SARIMA(0,1,3)(2,0,0)12 -19.7
+2 SARIMA(0,1,0)(1,0,0)12 -86.2
+# A tibble: 4 × 6
+  modelo                     p     q     P     Q
+  <chr>                  <dbl> <dbl> <dbl> <dbl>
+1 SARIMA(1,1,0)(1,0,0)12     1     0     1     0
+2 SARIMA(1,1,0)(0,0,1)12     1     0     0     1
+3 SARIMA(0,1,3)(2,0,0)12     0     3     2     0
+4 SARIMA(0,1,0)(1,0,0)12     0     0     1     0
+  razon                                                                         
+  <chr>                                                                         
+1 AR(1) por la ACF y la PACF del entrenamiento; AR estacional por el patrón de …
+2 MA estacional como alternativa al AR estacional (la ACF de antes de los alivi…
+3 Búsqueda automática, entrenamiento (2015 a 2023)                              
+4 Búsqueda automática, antes de los alivios (2015 a feb-2020)                   
+# A tibble: 2 × 6
+  modelo                     p     q     P     Q
+  <chr>                  <dbl> <dbl> <dbl> <dbl>
+1 SARIMA(2,1,0)(1,0,0)12     2     0     1     0
+2 SARIMA(1,1,1)(1,0,0)12     1     1     1     0
+  razon                                                                         
+  <chr>                                                                         
+1 La PACF en el rezago 2 es 0,08: no hay evidencia de un segundo término AR     
+2 La PACF se corta en el rezago 1, así que el MA regular sobra; se usa en el di…
+
+Ejecutando analisis/06_estimacion.R
+# A tibble: 10 × 6
+   modelo                 termino estimacion error_estandar     z  valor_p
+   <chr>                  <chr>        <dbl>          <dbl> <dbl>    <dbl>
+ 1 SARIMA(1,1,0)(1,0,0)12 ar1          0.555         0.0825  6.72 1.80e-11
+ 2 SARIMA(1,1,0)(1,0,0)12 sar1         0.293         0.0972  3.01 2.57e- 3
+ 3 SARIMA(1,1,0)(0,0,1)12 ar1          0.536         0.0833  6.43 1.26e-10
+ 4 SARIMA(1,1,0)(0,0,1)12 sma1         0.231         0.0910  2.54 1.12e- 2
+ 5 SARIMA(0,1,3)(2,0,0)12 ma1          0.526         0.0968  5.44 5.36e- 8
+ 6 SARIMA(0,1,3)(2,0,0)12 ma2          0.509         0.101   5.04 4.66e- 7
+ 7 SARIMA(0,1,3)(2,0,0)12 ma3          0.240         0.0880  2.73 6.40e- 3
+ 8 SARIMA(0,1,3)(2,0,0)12 sar1         0.286         0.0991  2.88 3.93e- 3
+ 9 SARIMA(0,1,3)(2,0,0)12 sar2         0.170         0.0982  1.73 8.30e- 2
+10 SARIMA(0,1,0)(1,0,0)12 sar1         0.103         0.1000  1.03 3.03e- 1
+# A tibble: 4 × 16
+  modelo                 parametros     n log_verosimilitud   aic  aicc
+  <chr>                       <int> <int>             <dbl> <dbl> <dbl>
+1 SARIMA(0,1,3)(2,0,0)12          5   107             16.3  -20.5 -19.7
+2 SARIMA(1,1,0)(1,0,0)12          2   107             11.1  -16.3 -16.0
+3 SARIMA(1,1,0)(0,0,1)12          2   107             10.1  -14.2 -13.9
+4 SARIMA(0,1,0)(1,0,0)12          1   107             -6.83  17.7  17.8
+  delta_aicc   bic sigma2 todos_significativos raiz_min_ar raiz_min_sar
+       <dbl> <dbl>  <dbl> <lgl>                      <dbl>        <dbl>
+1       0    -4.49 0.0441 FALSE                      NA            1.73
+2       3.66 -8.24 0.0478 TRUE                        1.80         3.41
+3       5.76 -6.14 0.0490 TRUE                        1.87        NA   
+4      37.5  23.0  0.0671 FALSE                      NA            9.70
+  raiz_min_ma raiz_min_sma estacionario invertible
+        <dbl>        <dbl> <lgl>        <lgl>     
+1        1.43        NA    TRUE         TRUE      
+2       NA           NA    TRUE         TRUE      
+3       NA            4.33 TRUE         TRUE      
+4       NA           NA    TRUE         TRUE      
+# A tibble: 2 × 10
+  modelo                 criterio   parametros  aicc   bic     p     q     P
+  <chr>                  <chr>           <int> <dbl> <dbl> <dbl> <dbl> <dbl>
+1 SARIMA(0,1,3)(2,0,0)12 Menor AICc          5 -19.7 -4.49     0     3     2
+2 SARIMA(1,1,0)(1,0,0)12 Menor BIC           2 -16.0 -8.24     1     0     1
+      Q
+  <dbl>
+1     0
+2     0
+  razon                                                                         
+  <chr>                                                                         
+1 Búsqueda automática, entrenamiento (2015 a 2023)                              
+2 AR(1) por la ACF y la PACF del entrenamiento; AR estacional por el patrón de …
+
+Ejecutando analisis/07_diagnostico.R
+# A tibble: 6 × 5
+  modelo                 rezago     q    gl valor_p
+  <chr>                   <dbl> <dbl> <dbl>   <dbl>
+1 SARIMA(0,1,3)(2,0,0)12     12  8.42     7   0.297
+2 SARIMA(0,1,3)(2,0,0)12     24 17.0     19   0.589
+3 SARIMA(0,1,3)(2,0,0)12     36 25.3     31   0.756
+4 SARIMA(1,1,0)(1,0,0)12     12 12.5     10   0.253
+5 SARIMA(1,1,0)(1,0,0)12     24 23.3     22   0.387
+6 SARIMA(1,1,0)(1,0,0)12     36 34.8     34   0.430
+# A tibble: 20 × 7
+   modelo                 rezago       ACF      PACF banda acf_fuera pacf_fuera
+   <chr>                   <dbl>     <dbl>     <dbl> <dbl> <lgl>     <lgl>     
+ 1 SARIMA(0,1,3)(2,0,0)12      1  0.000925  0.000925 0.189 FALSE     FALSE     
+ 2 SARIMA(0,1,3)(2,0,0)12      2  0.0101    0.0101   0.189 FALSE     FALSE     
+ 3 SARIMA(0,1,3)(2,0,0)12      3 -0.00480  -0.00482  0.189 FALSE     FALSE     
+ 4 SARIMA(0,1,3)(2,0,0)12      4 -0.0341   -0.0342   0.189 FALSE     FALSE     
+ 5 SARIMA(0,1,3)(2,0,0)12      5 -0.0558   -0.0557   0.189 FALSE     FALSE     
+ 6 SARIMA(0,1,3)(2,0,0)12      6 -0.0156   -0.0150   0.189 FALSE     FALSE     
+ 7 SARIMA(0,1,3)(2,0,0)12     12 -0.0200   -0.0220   0.189 FALSE     FALSE     
+ 8 SARIMA(0,1,3)(2,0,0)12     13 -0.179    -0.189    0.189 FALSE     FALSE     
+ 9 SARIMA(0,1,3)(2,0,0)12     24 -0.0543   -0.0403   0.189 FALSE     FALSE     
+10 SARIMA(0,1,3)(2,0,0)12     36  0.126     0.0996   0.189 FALSE     FALSE     
+11 SARIMA(1,1,0)(1,0,0)12      1 -0.0504   -0.0504   0.189 FALSE     FALSE     
+12 SARIMA(1,1,0)(1,0,0)12      2  0.153     0.151    0.189 FALSE     FALSE     
+13 SARIMA(1,1,0)(1,0,0)12      3 -0.0111    0.00315  0.189 FALSE     FALSE     
+14 SARIMA(1,1,0)(1,0,0)12      4 -0.158    -0.186    0.189 FALSE     FALSE     
+15 SARIMA(1,1,0)(1,0,0)12      5 -0.0612   -0.0793   0.189 FALSE     FALSE     
+16 SARIMA(1,1,0)(1,0,0)12      6  0.0299    0.0851   0.189 FALSE     FALSE     
+17 SARIMA(1,1,0)(1,0,0)12     12 -0.0334    0.0198   0.189 FALSE     FALSE     
+18 SARIMA(1,1,0)(1,0,0)12     13 -0.187    -0.153    0.189 FALSE     FALSE     
+19 SARIMA(1,1,0)(1,0,0)12     24  0.0938    0.0589   0.189 FALSE     FALSE     
+20 SARIMA(1,1,0)(1,0,0)12     36  0.176     0.0484   0.189 FALSE     FALSE     
+# A tibble: 4 × 9
+  modelo                 muestra                      n asimetria curtosis
+  <chr>                  <chr>                    <int>     <dbl>    <dbl>
+1 SARIMA(0,1,3)(2,0,0)12 Todo el entrenamiento      107     1.72     12.6 
+2 SARIMA(0,1,3)(2,0,0)12 Sin los meses de alivios    91    -0.120     2.79
+3 SARIMA(1,1,0)(1,0,0)12 Todo el entrenamiento      107     1.52     10.3 
+4 SARIMA(1,1,0)(1,0,0)12 Sin los meses de alivios    91    -0.227     2.91
+  jarque_bera jb_valor_p shapiro_w shapiro_valor_p
+        <dbl>      <dbl>     <dbl>           <dbl>
+1     466.     7.18e-102     0.884     0.000000126
+2       0.383  8.26e-  1     0.993     0.927      
+3     279.     2.22e- 61     0.892     0.000000295
+4       0.811  6.67e-  1     0.989     0.668      
+# A tibble: 16 × 4
+   modelo                 fecha      residuo estandarizado
+   <chr>                  <date>       <dbl>         <dbl>
+ 1 SARIMA(0,1,3)(2,0,0)12 2020-08-01   1.21           5.90
+ 2 SARIMA(0,1,3)(2,0,0)12 2020-10-01   0.492          2.39
+ 3 SARIMA(0,1,3)(2,0,0)12 2020-03-01  -0.483         -2.35
+ 4 SARIMA(0,1,3)(2,0,0)12 2020-11-01  -0.426         -2.07
+ 5 SARIMA(0,1,3)(2,0,0)12 2021-08-01  -0.373         -1.81
+ 6 SARIMA(0,1,3)(2,0,0)12 2023-10-01   0.345          1.68
+ 7 SARIMA(0,1,3)(2,0,0)12 2023-02-01   0.331          1.61
+ 8 SARIMA(0,1,3)(2,0,0)12 2021-01-01   0.326          1.59
+ 9 SARIMA(1,1,0)(1,0,0)12 2020-08-01   1.17           5.40
+10 SARIMA(1,1,0)(1,0,0)12 2020-10-01   0.767          3.53
+11 SARIMA(1,1,0)(1,0,0)12 2020-03-01  -0.480         -2.21
+12 SARIMA(1,1,0)(1,0,0)12 2020-11-01  -0.431         -1.98
+13 SARIMA(1,1,0)(1,0,0)12 2021-08-01  -0.429         -1.98
+14 SARIMA(1,1,0)(1,0,0)12 2023-10-01   0.366          1.68
+15 SARIMA(1,1,0)(1,0,0)12 2015-12-01  -0.315         -1.45
+16 SARIMA(1,1,0)(1,0,0)12 2019-12-01  -0.294         -1.36
+# A tibble: 18 × 5
+   modelo                  anio meses media_mora desviacion_residuo
+   <chr>                  <dbl> <int>      <dbl>              <dbl>
+ 1 SARIMA(0,1,3)(2,0,0)12  2015    11       4.70             0.143 
+ 2 SARIMA(0,1,3)(2,0,0)12  2016    12       4.96             0.178 
+ 3 SARIMA(0,1,3)(2,0,0)12  2017    12       5.80             0.129 
+ 4 SARIMA(0,1,3)(2,0,0)12  2018    12       5.85             0.111 
+ 5 SARIMA(0,1,3)(2,0,0)12  2019    12       5.16             0.103 
+ 6 SARIMA(0,1,3)(2,0,0)12  2020    12       4.71             0.453 
+ 7 SARIMA(0,1,3)(2,0,0)12  2021    12       5.51             0.198 
+ 8 SARIMA(0,1,3)(2,0,0)12  2022    12       4.81             0.116 
+ 9 SARIMA(0,1,3)(2,0,0)12  2023    12       7.42             0.189 
+10 SARIMA(1,1,0)(1,0,0)12  2015    11       4.70             0.154 
+11 SARIMA(1,1,0)(1,0,0)12  2016    12       4.96             0.177 
+12 SARIMA(1,1,0)(1,0,0)12  2017    12       5.80             0.149 
+13 SARIMA(1,1,0)(1,0,0)12  2018    12       5.85             0.120 
+14 SARIMA(1,1,0)(1,0,0)12  2019    12       5.16             0.133 
+15 SARIMA(1,1,0)(1,0,0)12  2020    12       4.71             0.481 
+16 SARIMA(1,1,0)(1,0,0)12  2021    12       5.51             0.192 
+17 SARIMA(1,1,0)(1,0,0)12  2022    12       4.81             0.0837
+18 SARIMA(1,1,0)(1,0,0)12  2023    12       7.42             0.200 
+# A tibble: 2 × 3
+  modelo                 correlacion_todos correlacion_sin_alivios
+  <chr>                              <dbl>                   <dbl>
+1 SARIMA(0,1,3)(2,0,0)12            -0.181                   0.457
+2 SARIMA(1,1,0)(1,0,0)12            -0.149                   0.554
+# A tibble: 8 × 7
+  modelo_base            modelo                 termino estimacion        z
+  <chr>                  <chr>                  <chr>        <dbl>    <dbl>
+1 SARIMA(0,1,3)(2,0,0)12 SARIMA(1,1,3)(2,0,0)12 ar1        0.0545  NaN     
+2 SARIMA(0,1,3)(2,0,0)12 SARIMA(0,1,4)(2,0,0)12 ma4        0.00446   0.0385
+3 SARIMA(0,1,3)(2,0,0)12 SARIMA(0,1,3)(3,0,0)12 sar3       0.212     2.17  
+4 SARIMA(0,1,3)(2,0,0)12 SARIMA(0,1,3)(2,0,1)12 sma1      -0.975   -13.5   
+5 SARIMA(1,1,0)(1,0,0)12 SARIMA(2,1,0)(1,0,0)12 ar2        0.0903    0.940 
+6 SARIMA(1,1,0)(1,0,0)12 SARIMA(1,1,1)(1,0,0)12 ma1       -0.0986   -0.747 
+7 SARIMA(1,1,0)(1,0,0)12 SARIMA(1,1,0)(2,0,0)12 sar2       0.165     1.70  
+8 SARIMA(1,1,0)(1,0,0)12 SARIMA(1,1,0)(1,0,1)12 sma1      -0.976   -14.8   
+   aicc delta_aicc
+  <dbl>      <dbl>
+1 -17.4      2.29 
+2 -17.4      2.29 
+3 -21.9     -2.18 
+4 -28.0     -8.26 
+5 -14.7      1.28 
+6 -14.4      1.62 
+7 -16.7     -0.666
+8 -27.7    -11.7  
+
+Ejecutando analisis/08_intervencion.R
+# A tibble: 18 × 18
+   estructura                             p     q     P     Q con_ficticias
+   <chr>                              <dbl> <dbl> <dbl> <dbl> <lgl>        
+ 1 ARIMA(1,1,0) con ficticias por mes     1     0     0     0 TRUE         
+ 2 SARIMA(0,1,3)(2,0,0)12                 0     3     2     0 FALSE        
+ 3 SARIMA(1,1,0)(1,0,0)12                 1     0     1     0 FALSE        
+ 4 ARIMA(1,1,0) con ficticias por mes     1     0     0     0 TRUE         
+ 5 ARIMA(1,1,0) con ficticias por mes     1     0     0     0 TRUE         
+ 6 SARIMA(0,1,3)(2,0,0)12                 0     3     2     0 FALSE        
+ 7 SARIMA(1,1,0)(1,0,0)12                 1     0     1     0 FALSE        
+ 8 ARIMA(1,1,0) con ficticias por mes     1     0     0     0 TRUE         
+ 9 ARIMA(1,1,0) con ficticias por mes     1     0     0     0 TRUE         
+10 ARIMA(1,1,0) con ficticias por mes     1     0     0     0 TRUE         
+11 SARIMA(0,1,3)(2,0,0)12                 0     3     2     0 FALSE        
+12 SARIMA(0,1,3)(2,0,0)12                 0     3     2     0 FALSE        
+13 SARIMA(1,1,0)(1,0,0)12                 1     0     1     0 FALSE        
+14 SARIMA(1,1,0)(1,0,0)12                 1     0     1     0 FALSE        
+15 SARIMA(0,1,3)(2,0,0)12                 0     3     2     0 FALSE        
+16 SARIMA(0,1,3)(2,0,0)12                 0     3     2     0 FALSE        
+17 SARIMA(1,1,0)(1,0,0)12                 1     0     1     0 FALSE        
+18 SARIMA(1,1,0)(1,0,0)12                 1     0     1     0 FALSE        
+   forma                             parametros   aicc delta_aicc     bic
+   <chr>                                  <int>  <dbl>      <dbl>   <dbl>
+ 1 Rampas de caída y rebote corto            14 -135.         0   -101.  
+ 2 Rampas de caída y rebote corto             7 -102.        33.4  -82.0 
+ 3 Rampas de caída y rebote corto             4  -96.2       39.1  -83.4 
+ 4 Rampas de caída y rebote                  14  -93.4       42.0  -58.6 
+ 5 Pulsos de marzo, agosto y octubre         15  -64.3       71.0  -27.6 
+ 6 Rampas de caída y rebote                   7  -63.3       72.0  -43.4 
+ 7 Rampas de caída y rebote                   4  -58.2       77.1  -45.5 
+ 8 Pulsos de inicio y rebote                 14  -53.4       82.0  -18.6 
+ 9 Indicadora de alivios                     13  -39.9       95.4   -7.03
+10 Sin intervención                          12  -39.7       95.6   -8.91
+11 Pulsos de marzo, agosto y octubre          8  -39.0       96.3  -16.8 
+12 Pulsos de inicio y rebote                  7  -35.3      100.   -15.3 
+13 Pulsos de marzo, agosto y octubre          5  -34.3      101.   -19.1 
+14 Pulsos de inicio y rebote                  4  -26.1      109.   -13.3 
+15 Indicadora de alivios                      6  -20.9      114.    -3.36
+16 Sin intervención                           5  -19.7      116.    -4.49
+17 Indicadora de alivios                      3  -16.6      119.    -6.29
+18 Sin intervención                           2  -16.0      119.    -8.24
+   ljung_box_p      jb_p jb_p_sin_alivios max_residuo mes_max_residuo
+         <dbl>     <dbl>            <dbl>       <dbl> <date>         
+ 1    0.000964 9.49e-  1            0.879        2.76 2023-10-01     
+ 2    0.0531   4.73e-  1            0.488        2.68 2023-02-01     
+ 3    0.0206   5.08e-  1            0.637        2.46 2016-07-01     
+ 4    0.00243  4.91e- 27            0.911        4.93 2020-11-01     
+ 5    0.0749   3.79e- 76            0.918        5.60 2020-08-01     
+ 6    0.0997   2.91e-  3            0.672        3.69 2020-11-01     
+ 7    0.0851   1.52e-  4            0.646        4.00 2020-11-01     
+ 8    0.0653   0                    0.751        6.83 2020-08-01     
+ 9    0.300    3.77e-178            0.928        6.22 2020-08-01     
+10    0.0879   3.58e-175            0.844        6.21 2020-08-01     
+11    0.672    8.17e- 28            0.948        5.03 2020-08-01     
+12    0.821    2.65e- 95            0.908        5.88 2020-08-01     
+13    0.164    5.80e- 18            0.553        4.66 2020-08-01     
+14    0.168    7.66e- 92            0.155        5.83 2020-08-01     
+15    0.762    1.43e-102            0.703        5.93 2020-08-01     
+16    0.589    7.18e-102            0.826        5.90 2020-08-01     
+17    0.567    1.65e- 67            0.604        5.48 2020-08-01     
+18    0.387    2.22e- 61            0.667        5.40 2020-08-01     
+   estacionario invertible
+   <lgl>        <lgl>     
+ 1 TRUE         TRUE      
+ 2 TRUE         TRUE      
+ 3 TRUE         TRUE      
+ 4 TRUE         TRUE      
+ 5 TRUE         TRUE      
+ 6 TRUE         TRUE      
+ 7 TRUE         TRUE      
+ 8 TRUE         TRUE      
+ 9 TRUE         TRUE      
+10 TRUE         TRUE      
+11 TRUE         TRUE      
+12 TRUE         TRUE      
+13 TRUE         TRUE      
+14 TRUE         TRUE      
+15 TRUE         TRUE      
+16 TRUE         TRUE      
+17 TRUE         TRUE      
+18 TRUE         TRUE      
+# A tibble: 78 × 6
+   estructura                         forma                            
+   <chr>                              <chr>                            
+ 1 ARIMA(1,1,0) con ficticias por mes Rampas de caída y rebote corto   
+ 2 ARIMA(1,1,0) con ficticias por mes Rampas de caída y rebote corto   
+ 3 ARIMA(1,1,0) con ficticias por mes Rampas de caída y rebote corto   
+ 4 SARIMA(0,1,3)(2,0,0)12             Rampas de caída y rebote corto   
+ 5 SARIMA(0,1,3)(2,0,0)12             Rampas de caída y rebote corto   
+ 6 SARIMA(0,1,3)(2,0,0)12             Rampas de caída y rebote corto   
+ 7 SARIMA(0,1,3)(2,0,0)12             Rampas de caída y rebote corto   
+ 8 SARIMA(0,1,3)(2,0,0)12             Rampas de caída y rebote corto   
+ 9 SARIMA(0,1,3)(2,0,0)12             Rampas de caída y rebote corto   
+10 SARIMA(0,1,3)(2,0,0)12             Rampas de caída y rebote corto   
+11 SARIMA(1,1,0)(1,0,0)12             Rampas de caída y rebote corto   
+12 SARIMA(1,1,0)(1,0,0)12             Rampas de caída y rebote corto   
+13 SARIMA(1,1,0)(1,0,0)12             Rampas de caída y rebote corto   
+14 SARIMA(1,1,0)(1,0,0)12             Rampas de caída y rebote corto   
+15 ARIMA(1,1,0) con ficticias por mes Rampas de caída y rebote         
+16 ARIMA(1,1,0) con ficticias por mes Rampas de caída y rebote         
+17 ARIMA(1,1,0) con ficticias por mes Rampas de caída y rebote         
+18 ARIMA(1,1,0) con ficticias por mes Pulsos de marzo, agosto y octubre
+19 ARIMA(1,1,0) con ficticias por mes Pulsos de marzo, agosto y octubre
+20 ARIMA(1,1,0) con ficticias por mes Pulsos de marzo, agosto y octubre
+21 ARIMA(1,1,0) con ficticias por mes Pulsos de marzo, agosto y octubre
+22 SARIMA(0,1,3)(2,0,0)12             Rampas de caída y rebote         
+23 SARIMA(0,1,3)(2,0,0)12             Rampas de caída y rebote         
+24 SARIMA(0,1,3)(2,0,0)12             Rampas de caída y rebote         
+25 SARIMA(0,1,3)(2,0,0)12             Rampas de caída y rebote         
+26 SARIMA(0,1,3)(2,0,0)12             Rampas de caída y rebote         
+27 SARIMA(0,1,3)(2,0,0)12             Rampas de caída y rebote         
+28 SARIMA(0,1,3)(2,0,0)12             Rampas de caída y rebote         
+29 SARIMA(1,1,0)(1,0,0)12             Rampas de caída y rebote         
+30 SARIMA(1,1,0)(1,0,0)12             Rampas de caída y rebote         
+31 SARIMA(1,1,0)(1,0,0)12             Rampas de caída y rebote         
+32 SARIMA(1,1,0)(1,0,0)12             Rampas de caída y rebote         
+33 ARIMA(1,1,0) con ficticias por mes Pulsos de inicio y rebote        
+34 ARIMA(1,1,0) con ficticias por mes Pulsos de inicio y rebote        
+35 ARIMA(1,1,0) con ficticias por mes Pulsos de inicio y rebote        
+36 ARIMA(1,1,0) con ficticias por mes Indicadora de alivios            
+37 ARIMA(1,1,0) con ficticias por mes Indicadora de alivios            
+38 ARIMA(1,1,0) con ficticias por mes Sin intervención                 
+39 SARIMA(0,1,3)(2,0,0)12             Pulsos de marzo, agosto y octubre
+40 SARIMA(0,1,3)(2,0,0)12             Pulsos de marzo, agosto y octubre
+41 SARIMA(0,1,3)(2,0,0)12             Pulsos de marzo, agosto y octubre
+42 SARIMA(0,1,3)(2,0,0)12             Pulsos de marzo, agosto y octubre
+43 SARIMA(0,1,3)(2,0,0)12             Pulsos de marzo, agosto y octubre
+44 SARIMA(0,1,3)(2,0,0)12             Pulsos de marzo, agosto y octubre
+45 SARIMA(0,1,3)(2,0,0)12             Pulsos de marzo, agosto y octubre
+46 SARIMA(0,1,3)(2,0,0)12             Pulsos de marzo, agosto y octubre
+47 SARIMA(0,1,3)(2,0,0)12             Pulsos de inicio y rebote        
+48 SARIMA(0,1,3)(2,0,0)12             Pulsos de inicio y rebote        
+49 SARIMA(0,1,3)(2,0,0)12             Pulsos de inicio y rebote        
+50 SARIMA(0,1,3)(2,0,0)12             Pulsos de inicio y rebote        
+51 SARIMA(0,1,3)(2,0,0)12             Pulsos de inicio y rebote        
+52 SARIMA(0,1,3)(2,0,0)12             Pulsos de inicio y rebote        
+53 SARIMA(0,1,3)(2,0,0)12             Pulsos de inicio y rebote        
+54 SARIMA(1,1,0)(1,0,0)12             Pulsos de marzo, agosto y octubre
+55 SARIMA(1,1,0)(1,0,0)12             Pulsos de marzo, agosto y octubre
+56 SARIMA(1,1,0)(1,0,0)12             Pulsos de marzo, agosto y octubre
+57 SARIMA(1,1,0)(1,0,0)12             Pulsos de marzo, agosto y octubre
+58 SARIMA(1,1,0)(1,0,0)12             Pulsos de marzo, agosto y octubre
+59 SARIMA(1,1,0)(1,0,0)12             Pulsos de inicio y rebote        
+60 SARIMA(1,1,0)(1,0,0)12             Pulsos de inicio y rebote        
+61 SARIMA(1,1,0)(1,0,0)12             Pulsos de inicio y rebote        
+62 SARIMA(1,1,0)(1,0,0)12             Pulsos de inicio y rebote        
+63 SARIMA(0,1,3)(2,0,0)12             Indicadora de alivios            
+64 SARIMA(0,1,3)(2,0,0)12             Indicadora de alivios            
+65 SARIMA(0,1,3)(2,0,0)12             Indicadora de alivios            
+66 SARIMA(0,1,3)(2,0,0)12             Indicadora de alivios            
+67 SARIMA(0,1,3)(2,0,0)12             Indicadora de alivios            
+68 SARIMA(0,1,3)(2,0,0)12             Indicadora de alivios            
+69 SARIMA(0,1,3)(2,0,0)12             Sin intervención                 
+70 SARIMA(0,1,3)(2,0,0)12             Sin intervención                 
+71 SARIMA(0,1,3)(2,0,0)12             Sin intervención                 
+72 SARIMA(0,1,3)(2,0,0)12             Sin intervención                 
+73 SARIMA(0,1,3)(2,0,0)12             Sin intervención                 
+74 SARIMA(1,1,0)(1,0,0)12             Indicadora de alivios            
+75 SARIMA(1,1,0)(1,0,0)12             Indicadora de alivios            
+76 SARIMA(1,1,0)(1,0,0)12             Indicadora de alivios            
+77 SARIMA(1,1,0)(1,0,0)12             Sin intervención                 
+78 SARIMA(1,1,0)(1,0,0)12             Sin intervención                 
+   termino      estimacion error_estandar      z
+   <chr>             <dbl>          <dbl>  <dbl>
+ 1 ar1              0.646          0.0731  8.84 
+ 2 caida           -0.367          0.0882 -4.17 
+ 3 rebote_corto     0.955          0.0956  9.99 
+ 4 ma1              0.439          0.102   4.30 
+ 5 ma2              0.433          0.115   3.76 
+ 6 ma3              0.311          0.0913  3.41 
+ 7 sar1             0.376          0.108   3.47 
+ 8 sar2             0.306          0.114   2.69 
+ 9 caida           -0.301          0.0890 -3.38 
+10 rebote_corto     0.925          0.0948  9.76 
+11 ar1              0.518          0.0874  5.93 
+12 sar1             0.577          0.0861  6.70 
+13 caida           -0.285          0.0880 -3.23 
+14 rebote_corto     1.04           0.0997 10.4  
+15 ar1              0.634          0.0761  8.33 
+16 caida           -0.485          0.107  -4.51 
+17 rebote           0.594          0.101   5.86 
+18 ar1              0.735          0.0641 11.5  
+19 p_mar20         -0.0681         0.0743 -0.916
+20 p_ago20          0.293          0.0754  3.89 
+21 p_oct20          0.320          0.0754  4.24 
+22 ma1              0.456          0.0968  4.71 
+23 ma2              0.551          0.109   5.04 
+24 ma3              0.238          0.0971  2.45 
+25 sar1             0.372          0.104   3.59 
+26 sar2             0.236          0.106   2.23 
+27 caida           -0.383          0.111  -3.44 
+28 rebote           0.572          0.0985  5.80 
+29 ar1              0.494          0.0904  5.46 
+30 sar1             0.400          0.0964  4.15 
+31 caida           -0.389          0.115  -3.38 
+32 rebote           0.636          0.104   6.09 
+33 ar1              0.689          0.0687 10.0  
+34 p_mar20         -0.0673         0.0813 -0.827
+35 p_oct20          0.369          0.0813  4.53 
+36 ar1              0.652          0.0720  9.04 
+37 alivio          -0.182          0.108  -1.69 
+38 ar1              0.644          0.0727  8.87 
+39 ma1              0.679          0.101   6.70 
+40 ma2              0.527          0.0937  5.63 
+41 ma3              0.385          0.106   3.64 
+42 sar1             0.336          0.0978  3.43 
+43 sar2             0.242          0.102   2.36 
+44 p_mar20         -0.136          0.0853 -1.60 
+45 p_ago20          0.225          0.0900  2.50 
+46 p_oct20          0.382          0.0869  4.40 
+47 ma1              0.606          0.0959  6.32 
+48 ma2              0.511          0.0971  5.26 
+49 ma3              0.442          0.0922  4.79 
+50 sar1             0.311          0.0988  3.15 
+51 sar2             0.216          0.102   2.12 
+52 p_mar20         -0.180          0.0880 -2.05 
+53 p_oct20          0.430          0.0890  4.84 
+54 ar1              0.674          0.0736  9.16 
+55 sar1             0.443          0.0927  4.78 
+56 p_mar20         -0.0678         0.0854 -0.795
+57 p_ago20          0.294          0.0860  3.42 
+58 p_oct20          0.336          0.0864  3.89 
+59 ar1              0.613          0.0790  7.76 
+60 sar1             0.388          0.0956  4.06 
+61 p_mar20         -0.0728         0.0949 -0.767
+62 p_oct20          0.380          0.0949  4.00 
+63 ma1              0.568          0.101   5.63 
+64 ma2              0.558          0.111   5.04 
+65 ma3              0.224          0.0902  2.48 
+66 sar1             0.314          0.100   3.14 
+67 sar2             0.170          0.0990  1.72 
+68 alivio          -0.219          0.112  -1.95 
+69 ma1              0.526          0.0968  5.44 
+70 ma2              0.509          0.101   5.04 
+71 ma3              0.240          0.0880  2.73 
+72 sar1             0.286          0.0991  2.88 
+73 sar2             0.170          0.0982  1.73 
+74 ar1              0.575          0.0817  7.03 
+75 sar1             0.316          0.0971  3.25 
+76 alivio          -0.211          0.125  -1.68 
+77 ar1              0.555          0.0825  6.72 
+78 sar1             0.293          0.0972  3.01 
+# A tibble: 2 × 11
+  criterio   estructura             forma                              p     q
+  <chr>      <chr>                  <chr>                          <dbl> <dbl>
+1 Menor AICc SARIMA(0,1,3)(2,0,0)12 Rampas de caída y rebote corto     0     3
+2 Menor BIC  SARIMA(0,1,3)(2,0,0)12 Rampas de caída y rebote corto     0     3
+      P     Q con_ficticias parametros  aicc   bic
+  <dbl> <dbl> <lgl>              <int> <dbl> <dbl>
+1     2     0 FALSE                  7 -102. -82.0
+2     2     0 FALSE                  7 -102. -82.0
+# A tibble: 3 × 4
+  rezago     q    gl valor_p
+   <dbl> <dbl> <dbl>   <dbl>
+1     12  18.3     7  0.0105
+2     24  29.9    19  0.0531
+3     36  39.4    31  0.144 
+# A tibble: 2 × 8
+  muestra                      n asimetria curtosis jarque_bera jb_valor_p
+  <chr>                    <int>     <dbl>    <dbl>       <dbl>      <dbl>
+1 Todo el entrenamiento      107     0.276     2.83        1.50      0.473
+2 Sin los meses de alivios    91     0.308     3.00        1.43      0.488
+  shapiro_w shapiro_valor_p
+      <dbl>           <dbl>
+1     0.979          0.0890
+2     0.979          0.157 
+# A tibble: 0 × 3
+# ℹ 3 variables: fecha <date>, residuo <dbl>, estandarizado <dbl>
+
+Ejecutando analisis/09_tasa.R
+Filtro de preblanqueo (ARIMA de la tasa): ARIMA(1,1,3)(2,0,1)12 
+# A tibble: 19 × 4
+   rezago correlacion     n banda
+    <int>       <dbl> <int> <dbl>
+ 1      0     0.0649     80 0.219
+ 2      1     0.266      80 0.219
+ 3      2     0.308      80 0.219
+ 4      3     0.0966     80 0.219
+ 5      4    -0.0932     80 0.219
+ 6      5    -0.220      80 0.219
+ 7      6    -0.00565    80 0.219
+ 8      7     0.224      80 0.219
+ 9      8     0.0366     80 0.219
+10      9     0.363      80 0.219
+11     10    -0.174      80 0.219
+12     11     0.0461     80 0.219
+13     12    -0.0239     80 0.219
+14     13     0.0772     80 0.219
+15     14     0.0745     80 0.219
+16     15     0.0564     80 0.219
+17     16    -0.0499     80 0.219
+18     17    -0.0213     80 0.219
+19     18    -0.0478     80 0.219
+# A tibble: 45 × 12
+   estructura                         version                                   
+   <chr>                              <chr>                                     
+ 1 ARIMA(1,1,0) con ficticias por mes Promedio de 3 meses con rezago de 6 meses 
+ 2 ARIMA(1,1,0) con ficticias por mes Promedio de 3 meses con rezago de 8 meses 
+ 3 ARIMA(1,1,0) con ficticias por mes Promedio de 3 meses con rezago de 9 meses 
+ 4 ARIMA(1,1,0) con ficticias por mes Tasa con rezago de 6 meses                
+ 5 ARIMA(1,1,0) con ficticias por mes Promedio de 3 meses con rezago de 10 meses
+ 6 ARIMA(1,1,0) con ficticias por mes Promedio de 3 meses con rezago de 7 meses 
+ 7 ARIMA(1,1,0) con ficticias por mes Tasa con rezago de 10 meses               
+ 8 ARIMA(1,1,0) con ficticias por mes Promedio de 3 meses con rezago de 11 meses
+ 9 ARIMA(1,1,0) con ficticias por mes Tasa con rezago de 9 meses                
+10 ARIMA(1,1,0) con ficticias por mes Promedio de 3 meses con rezago de 12 meses
+11 ARIMA(1,1,0) con ficticias por mes Sin tasa                                  
+12 ARIMA(1,1,0) con ficticias por mes Tasa con rezago de 12 meses               
+13 ARIMA(1,1,0) con ficticias por mes Tasa con rezago de 7 meses                
+14 ARIMA(1,1,0) con ficticias por mes Tasa con rezago de 11 meses               
+15 ARIMA(1,1,0) con ficticias por mes Tasa con rezago de 8 meses                
+16 SARIMA(0,1,3)(2,0,0)12             Promedio de 3 meses con rezago de 6 meses 
+17 SARIMA(0,1,3)(2,0,0)12             Promedio de 3 meses con rezago de 8 meses 
+18 SARIMA(0,1,3)(2,0,0)12             Promedio de 3 meses con rezago de 9 meses 
+19 SARIMA(0,1,3)(2,0,0)12             Promedio de 3 meses con rezago de 7 meses 
+20 SARIMA(0,1,3)(2,0,0)12             Tasa con rezago de 6 meses                
+21 SARIMA(0,1,3)(2,0,0)12             Tasa con rezago de 9 meses                
+22 SARIMA(0,1,3)(2,0,0)12             Promedio de 3 meses con rezago de 10 meses
+23 SARIMA(1,1,0)(1,0,0)12             Promedio de 3 meses con rezago de 6 meses 
+24 SARIMA(0,1,3)(2,0,0)12             Tasa con rezago de 10 meses               
+25 SARIMA(0,1,3)(2,0,0)12             Tasa con rezago de 7 meses                
+26 SARIMA(1,1,0)(1,0,0)12             Promedio de 3 meses con rezago de 7 meses 
+27 SARIMA(1,1,0)(1,0,0)12             Tasa con rezago de 6 meses                
+28 SARIMA(0,1,3)(2,0,0)12             Promedio de 3 meses con rezago de 11 meses
+29 SARIMA(0,1,3)(2,0,0)12             Promedio de 3 meses con rezago de 12 meses
+30 SARIMA(1,1,0)(1,0,0)12             Tasa con rezago de 9 meses                
+31 SARIMA(0,1,3)(2,0,0)12             Tasa con rezago de 12 meses               
+32 SARIMA(1,1,0)(1,0,0)12             Tasa con rezago de 7 meses                
+33 SARIMA(0,1,3)(2,0,0)12             Sin tasa                                  
+34 SARIMA(1,1,0)(1,0,0)12             Promedio de 3 meses con rezago de 8 meses 
+35 SARIMA(0,1,3)(2,0,0)12             Tasa con rezago de 8 meses                
+36 SARIMA(0,1,3)(2,0,0)12             Tasa con rezago de 11 meses               
+37 SARIMA(1,1,0)(1,0,0)12             Promedio de 3 meses con rezago de 9 meses 
+38 SARIMA(1,1,0)(1,0,0)12             Promedio de 3 meses con rezago de 10 meses
+39 SARIMA(1,1,0)(1,0,0)12             Tasa con rezago de 12 meses               
+40 SARIMA(1,1,0)(1,0,0)12             Promedio de 3 meses con rezago de 12 meses
+41 SARIMA(1,1,0)(1,0,0)12             Promedio de 3 meses con rezago de 11 meses
+42 SARIMA(1,1,0)(1,0,0)12             Sin tasa                                  
+43 SARIMA(1,1,0)(1,0,0)12             Tasa con rezago de 10 meses               
+44 SARIMA(1,1,0)(1,0,0)12             Tasa con rezago de 8 meses                
+45 SARIMA(1,1,0)(1,0,0)12             Tasa con rezago de 11 meses               
+   parametros   aicc delta_aicc    bic coef_tasa z_tasa ljung_box_p12
+        <int>  <dbl>      <dbl>  <dbl>     <dbl>  <dbl>         <dbl>
+ 1         15 -146.       0     -110.     0.212   4.81        0.119  
+ 2         15 -146.       0.120 -109.     0.214   4.74        0.0591 
+ 3         15 -146.       0.392 -109.     0.214   4.55        0.0284 
+ 4         15 -144.       2.46  -107.     0.127   3.52        0.0730 
+ 5         15 -143.       3.09  -106.     0.200   3.94        0.0315 
+ 6         15 -143.       3.51  -106.     0.200   4.38        0.233  
+ 7         15 -141.       5.24  -104.     0.125   3.08        0.00516
+ 8         15 -138.       7.91  -102.     0.171   2.89        0.0303 
+ 9         15 -138.       8.15  -101.     0.110   2.48        0.139  
+10         15 -138.       8.48  -101.     0.173   2.64        0.0302 
+11         14 -135.      10.9   -101.    NA      NA           0.00485
+12         15 -135.      11.0    -98.5    0.0703  1.66        0.0486 
+13         15 -135.      11.4    -98.1    0.0657  1.50        0.0197 
+14         15 -133.      13.0    -96.6    0.0407  0.839       0.00671
+15         15 -133.      13.2    -96.4    0.0405  0.733       0.00868
+16          8 -114.      32.1    -91.9    0.227   4.18        0.0184 
+17          8 -114.      32.7    -91.4    0.240   4.33        0.106  
+18          8 -114.      32.7    -91.4    0.244   4.38        0.0610 
+19          8 -113.      33.0    -91.0    0.228   4.21        0.0782 
+20          8 -111.      35.1    -88.9    0.136   3.56        0.0779 
+21          8 -110.      36.1    -88.0    0.155   3.45        0.419  
+22          8 -109.      37.4    -86.7    0.210   3.50        0.0591 
+23          5 -109.      37.7    -93.4    0.224   4.57        0.0690 
+24          8 -108.      38.6    -85.5    0.142   3.00        0.0305 
+25          8 -107.      39.2    -84.8    0.117   2.85        0.0244 
+26          5 -106.      39.9    -91.2    0.217   4.17        0.0618 
+27          5 -106.      40.5    -90.6    0.147   3.73        0.146  
+28          8 -105.      41.6    -82.5    0.169   2.50        0.0588 
+29          8 -104.      42.4    -81.6    0.159   2.20        0.0521 
+30          5 -103.      43.4    -87.7    0.146   3.17        0.0961 
+31          8 -103.      43.4    -80.7    0.0878  1.87        0.0991 
+32          5 -102.      44.1    -87.0    0.131   3.06        0.0317 
+33          7 -102.      44.4    -82.0   NA      NA           0.0105 
+34          5 -101.      44.9    -86.2    0.181   3.16        0.0329 
+35          8 -101.      44.9    -79.1    0.0743  1.39        0.0798 
+36          8 -101.      45.5    -78.6    0.0638  1.14        0.0329 
+37          5 -101.      45.7    -85.4    0.173   2.88        0.0164 
+38          5  -97.9     48.3    -82.7    0.140   2.19        0.0179 
+39          5  -97.1     49.2    -81.9    0.0840  1.79        0.0411 
+40          5  -96.7     49.6    -81.5    0.132   1.76        0.0135 
+41          5  -96.4     49.8    -81.2    0.122   1.71        0.0132 
+42          4  -96.2     50.1    -83.4   NA      NA           0.00484
+43          5  -96.0     50.3    -80.8    0.0717  1.46        0.00618
+44          5  -94.6     51.7    -79.4    0.0507  0.814       0.0135 
+45          5  -94.3     52.0    -79.1    0.0310  0.560       0.00673
+   ljung_box_p max_residuo mes_max_residuo
+         <dbl>       <dbl> <date>         
+ 1    0.0608          2.90 2021-02-01     
+ 2    0.0234          2.39 2021-02-01     
+ 3    0.00812         2.61 2023-11-01     
+ 4    0.106           3.02 2023-10-01     
+ 5    0.00829         2.62 2021-02-01     
+ 6    0.127           2.56 2021-03-01     
+ 7    0.000680        2.31 2020-10-01     
+ 8    0.00685         2.69 2021-02-01     
+ 9    0.159           2.84 2023-10-01     
+10    0.00484         2.70 2021-02-01     
+11    0.000964        2.76 2023-10-01     
+12    0.0420          2.81 2021-02-01     
+13    0.00430         2.82 2023-10-01     
+14    0.000547        2.66 2021-02-01     
+15    0.000926        2.74 2021-02-01     
+16    0.0375          2.60 2023-10-01     
+17    0.0890          2.43 2020-10-01     
+18    0.0680          2.48 2020-10-01     
+19    0.144           2.52 2021-03-01     
+20    0.269           2.74 2020-10-01     
+21    0.682           2.53 2023-10-01     
+22    0.0663          2.60 2023-02-01     
+23    0.106           2.25 2016-07-01     
+24    0.0216          2.43 2020-10-01     
+25    0.0997          2.66 2023-10-01     
+26    0.0920          2.27 2016-07-01     
+27    0.253           2.53 2023-10-01     
+28    0.112           2.71 2023-02-01     
+29    0.0994          2.61 2023-02-01     
+30    0.162           2.13 2016-07-01     
+31    0.283           2.61 2023-02-01     
+32    0.121           2.33 2023-10-01     
+33    0.0531          2.68 2023-02-01     
+34    0.0302          2.32 2016-07-01     
+35    0.161           2.63 2023-10-01     
+36    0.0877          2.72 2023-02-01     
+37    0.0186          2.30 2016-07-01     
+38    0.0222          2.38 2016-07-01     
+39    0.0774          2.40 2023-12-01     
+40    0.0221          2.42 2016-07-01     
+41    0.0227          2.37 2016-07-01     
+42    0.0206          2.46 2016-07-01     
+43    0.0129          2.43 2016-07-01     
+44    0.0314          2.40 2016-07-01     
+45    0.0213          2.42 2016-07-01     
+# A tibble: 3 × 5
+  estructura                         aicc_sin_tasa
+  <chr>                                      <dbl>
+1 ARIMA(1,1,0) con ficticias por mes        -135. 
+2 SARIMA(0,1,3)(2,0,0)12                    -102. 
+3 SARIMA(1,1,0)(1,0,0)12                     -96.2
+  mejor_version                             aicc_mejor mejora_aicc
+  <chr>                                          <dbl>       <dbl>
+1 Promedio de 3 meses con rezago de 6 meses      -146.        10.9
+2 Promedio de 3 meses con rezago de 6 meses      -114.        12.2
+3 Promedio de 3 meses con rezago de 6 meses      -109.        12.4
+# A tibble: 2 × 11
+  criterio   estructura                        
+  <chr>      <chr>                             
+1 Menor AICc ARIMA(1,1,0) con ficticias por mes
+2 Menor BIC  ARIMA(1,1,0) con ficticias por mes
+  version                                       p     q     P     Q
+  <chr>                                     <dbl> <dbl> <dbl> <dbl>
+1 Promedio de 3 meses con rezago de 6 meses     1     0     0     0
+2 Promedio de 3 meses con rezago de 6 meses     1     0     0     0
+  con_ficticias parametros  aicc   bic
+  <lgl>              <int> <dbl> <dbl>
+1 TRUE                  15 -146. -110.
+2 TRUE                  15 -146. -110.
+# A tibble: 15 × 4
+   termino      estimacion error_estandar      z
+   <chr>             <dbl>          <dbl>  <dbl>
+ 1 ar1              0.436          0.0901  4.84 
+ 2 caida           -0.345          0.0692 -4.98 
+ 3 rebote_corto     0.996          0.0828 12.0  
+ 4 tasa_p3_l6       0.212          0.0441  4.81 
+ 5 mes_02           0.0994         0.0340  2.93 
+ 6 mes_03           0.0878         0.0542  1.62 
+ 7 mes_04           0.189          0.0686  2.76 
+ 8 mes_05           0.163          0.0785  2.08 
+ 9 mes_06           0.103          0.0845  1.22 
+10 mes_07           0.0396         0.0872  0.454
+11 mes_08          -0.0352         0.0845 -0.417
+12 mes_09          -0.0897         0.0790 -1.14 
+13 mes_10          -0.0470         0.0705 -0.667
+14 mes_11           0.0661         0.0557  1.19 
+15 mes_12          -0.175          0.0355 -4.93 
+# A tibble: 3 × 4
+  rezago     q    gl valor_p
+   <dbl> <dbl> <dbl>   <dbl>
+1     12  16.6    11  0.119 
+2     24  34.3    23  0.0608
+3     36  56.5    35  0.0123
+# A tibble: 2 × 8
+  muestra                      n asimetria curtosis jarque_bera jb_valor_p
+  <chr>                    <int>     <dbl>    <dbl>       <dbl>      <dbl>
+1 Todo el entrenamiento      107    -0.115     3.24       0.492      0.782
+2 Sin los meses de alivios    91     0.113     2.92       0.220      0.896
+  shapiro_w shapiro_valor_p
+      <dbl>           <dbl>
+1     0.993           0.870
+2     0.992           0.834
+# A tibble: 0 × 3
+# ℹ 3 variables: fecha <date>, residuo <dbl>, estandarizado <dbl>
+
+Ejecutando analisis/10_origen_movil.R
+Origen 1/25 — 2023-12-01
+Origen 2/25 — 2024-01-01
+Origen 3/25 — 2024-02-01
+Origen 4/25 — 2024-03-01
+Origen 5/25 — 2024-04-01
+Origen 6/25 — 2024-05-01
+Origen 7/25 — 2024-06-01
+Origen 8/25 — 2024-07-01
+Origen 9/25 — 2024-08-01
+Origen 10/25 — 2024-09-01
+Origen 11/25 — 2024-10-01
+Origen 12/25 — 2024-11-01
+Origen 13/25 — 2024-12-01
+Origen 14/25 — 2025-01-01
+Origen 15/25 — 2025-02-01
+Origen 16/25 — 2025-03-01
+Origen 17/25 — 2025-04-01
+Origen 18/25 — 2025-05-01
+Origen 19/25 — 2025-06-01
+Origen 20/25 — 2025-07-01
+Origen 21/25 — 2025-08-01
+Origen 22/25 — 2025-09-01
+Origen 23/25 — 2025-10-01
+Origen 24/25 — 2025-11-01
+Origen 25/25 — 2025-12-01
+
+Ejecutando analisis/11_bootstrap_arima.R
+Origen 01/25 | 2023-12-01 | 107 residuos
+Origen 02/25 | 2024-01-01 | 108 residuos
+Origen 03/25 | 2024-02-01 | 109 residuos
+Origen 04/25 | 2024-03-01 | 110 residuos
+Origen 05/25 | 2024-04-01 | 111 residuos
+Origen 06/25 | 2024-05-01 | 112 residuos
+Origen 07/25 | 2024-06-01 | 113 residuos
+Origen 08/25 | 2024-07-01 | 114 residuos
+Origen 09/25 | 2024-08-01 | 115 residuos
+Origen 10/25 | 2024-09-01 | 116 residuos
+Origen 11/25 | 2024-10-01 | 117 residuos
+Origen 12/25 | 2024-11-01 | 118 residuos
+Origen 13/25 | 2024-12-01 | 119 residuos
+Origen 14/25 | 2025-01-01 | 120 residuos
+Origen 15/25 | 2025-02-01 | 121 residuos
+Origen 16/25 | 2025-03-01 | 122 residuos
+Origen 17/25 | 2025-04-01 | 123 residuos
+Origen 18/25 | 2025-05-01 | 124 residuos
+Origen 19/25 | 2025-06-01 | 125 residuos
+Origen 20/25 | 2025-07-01 | 126 residuos
+Origen 21/25 | 2025-08-01 | 127 residuos
+Origen 22/25 | 2025-09-01 | 128 residuos
+Origen 23/25 | 2025-10-01 | 129 residuos
+Origen 24/25 | 2025-11-01 | 130 residuos
+Origen 25/25 | 2025-12-01 | 131 residuos
+
+Ejecutando analisis/12_diebold_mariano.R
+# A tibble: 12 × 9
+   referente        horizonte n_pares rmse_arima rmse_referente
+   <chr>                <int>   <int>      <dbl>          <dbl>
+ 1 ETS                      1      25      0.103          0.128
+ 2 Naive estacional         1      25      0.103          1.67 
+ 3 ETS                      2      25      0.165          0.192
+ 4 Naive estacional         2      25      0.165          1.62 
+ 5 ETS                      3      25      0.235          0.279
+ 6 Naive estacional         3      25      0.235          1.61 
+ 7 ETS                      4      25      0.318          0.381
+ 8 Naive estacional         4      25      0.318          1.59 
+ 9 ETS                      5      25      0.393          0.475
+10 Naive estacional         5      25      0.393          1.59 
+11 ETS                      6      25      0.456          0.598
+12 Naive estacional         6      25      0.456          1.60 
+   diferencia_perdida     dm      valor_p valor_p_holm_12
+                <dbl>  <dbl>        <dbl>           <dbl>
+ 1           -0.00594 -1.00  0.163            0.461      
+ 2           -2.77    -7.50  0.0000000489     0.000000587
+ 3           -0.00959 -0.920 0.183            0.461      
+ 4           -2.61    -5.26  0.0000106        0.000117   
+ 5           -0.0225  -1.28  0.106            0.461      
+ 6           -2.52    -4.09  0.000211         0.00211    
+ 7           -0.0435  -1.37  0.0922           0.461      
+ 8           -2.44    -3.34  0.00138          0.0124     
+ 9           -0.0720  -1.33  0.0977           0.461      
+10           -2.39    -2.94  0.00354          0.0284     
+11           -0.150   -1.58  0.0638           0.383      
+12           -2.35    -2.74  0.00565          0.0396     
+
+Ejecutando analisis/13_sensibilidad.R
+Ventana fija 01/25 | 2017-01-01 a 2023-12-01
+Ventana fija 02/25 | 2017-02-01 a 2024-01-01
+Ventana fija 03/25 | 2017-03-01 a 2024-02-01
+Ventana fija 04/25 | 2017-04-01 a 2024-03-01
+Ventana fija 05/25 | 2017-05-01 a 2024-04-01
+Ventana fija 06/25 | 2017-06-01 a 2024-05-01
+Ventana fija 07/25 | 2017-07-01 a 2024-06-01
+Ventana fija 08/25 | 2017-08-01 a 2024-07-01
+Ventana fija 09/25 | 2017-09-01 a 2024-08-01
+Ventana fija 10/25 | 2017-10-01 a 2024-09-01
+Ventana fija 11/25 | 2017-11-01 a 2024-10-01
+Ventana fija 12/25 | 2017-12-01 a 2024-11-01
+Ventana fija 13/25 | 2018-01-01 a 2024-12-01
+Ventana fija 14/25 | 2018-02-01 a 2025-01-01
+Ventana fija 15/25 | 2018-03-01 a 2025-02-01
+Ventana fija 16/25 | 2018-04-01 a 2025-03-01
+Ventana fija 17/25 | 2018-05-01 a 2025-04-01
+Ventana fija 18/25 | 2018-06-01 a 2025-05-01
+Ventana fija 19/25 | 2018-07-01 a 2025-06-01
+Ventana fija 20/25 | 2018-08-01 a 2025-07-01
+Ventana fija 21/25 | 2018-09-01 a 2025-08-01
+Ventana fija 22/25 | 2018-10-01 a 2025-09-01
+Ventana fija 23/25 | 2018-11-01 a 2025-10-01
+Ventana fija 24/25 | 2018-12-01 a 2025-11-01
+Ventana fija 25/25 | 2019-01-01 a 2025-12-01
+# A tibble: 6 × 7
+  ventana          modelo           horizonte     n  rmse  mase
+  <chr>            <chr>                <dbl> <int> <dbl> <dbl>
+1 Creciente        ETS                      6    25 0.598 0.471
+2 Creciente        Modelo final             6    25 0.456 0.385
+3 Creciente        Naive estacional         6    25 1.60  1.34 
+4 Fija de 84 meses ETS                      6    25 0.588 0.374
+5 Fija de 84 meses Modelo final             6    25 0.453 0.299
+6 Fija de 84 meses Naive estacional         6    25 1.60  1.05 
+  mase_escala_creciente
+                  <dbl>
+1                 0.471
+2                 0.385
+3                 1.34 
+4                 0.464
+5                 0.373
+6                 1.34 
+# A tibble: 6 × 6
+  tramo       modelo           horizonte     n  rmse  mase
+  <chr>       <chr>                <dbl> <int> <dbl> <dbl>
+1 Primeros 13 ETS                      6    13 0.675 0.571
+2 Primeros 13 Modelo final             6    13 0.493 0.418
+3 Primeros 13 Naive estacional         6    13 1.38  1.11 
+4 Últimos 12  ETS                      6    12 0.503 0.363
+5 Últimos 12  Modelo final             6    12 0.412 0.348
+6 Últimos 12  Naive estacional         6    12 1.81  1.59 
+
+Renderizando analisis_inicial.qmd
+- The project is out-of-sync -- use `renv::status()` for details.
+[31m
+
+processing file: analisis_inicial.qmd
+[39m1/105                                
+2/105 [preparacion]                  
+3/105                                
+4/105 [fig-validacion]               
+5/105                                
+6/105 [fig-total]                    
+7/105                                
+8/105 [fig-alivios]                  
+9/105                                
+10/105 [fig-perfil]                   
+11/105                                
+12/105 [perfil-valores]               
+13/105                                
+14/105 [castigos]                     
+15/105                                
+16/105 [tabla-anio-mes]               
+17/105                                
+18/105 [fig-acf-niveles]              
+19/105                                
+20/105 [tabla-diferencias]            
+21/105                                
+22/105 [fig-tasa]                     
+23/105                                
+24/105 [preparacion-modelo]           
+25/105                                
+26/105 [fig-particion]                
+27/105                                
+28/105 [tabla-lambda]                 
+29/105                                
+30/105 [fig-media-desviacion]         
+31/105                                
+32/105 [tabla-varianzas]              
+33/105                                
+34/105 [fig-diferencias]              
+35/105                                
+36/105 [tabla-pruebas]                
+37/105                                
+38/105 [tabla-sugeridas]              
+39/105                                
+40/105 [fig-acf-pre]                  
+41/105                                
+42/105 [fig-acf-entrenamiento]        
+43/105                                
+44/105 [tabla-candidatos]             
+45/105                                
+46/105 [tabla-descartados]            
+47/105                                
+48/105 [tabla-coeficientes]           
+49/105                                
+50/105 [tabla-comparacion]            
+51/105                                
+52/105 [fig-residuos]                 
+53/105                                
+54/105 [tabla-ljung-box]              
+55/105                                
+56/105 [fig-acf-residuos-bic]         
+57/105                                
+58/105 [fig-acf-residuos-aicc]        
+59/105                                
+60/105 [tabla-normalidad]             
+61/105                                
+62/105 [fig-histograma]               
+63/105                                
+64/105 [fig-qq]                       
+65/105                                
+66/105 [tabla-residuos-grandes]       
+67/105                                
+68/105 [fig-varianza-residuos]        
+69/105                                
+70/105 [tabla-sobreajuste]            
+71/105                                
+72/105 [tabla-intervencion-aicc]      
+73/105                                
+74/105 [tabla-cambios-rebote]         
+75/105                                
+76/105 [tabla-intervencion-final]     
+77/105                                
+78/105 [fig-efecto-intervencion]      
+79/105                                
+80/105 [fig-residuos-intervencion]    
+81/105                                
+82/105 [fig-acf-intervencion]         
+83/105                                
+84/105 [fig-correlacion-preblanqueada]
+85/105                                
+86/105 [tabla-tasa-estructura]        
+87/105                                
+88/105 [tabla-modelo-final]           
+89/105                                
+90/105 [tabla-diagnostico-final]      
+91/105                                
+92/105 [fig-residuos-modelo-final]    
+93/105                                
+94/105 [fig-acf-modelo-final]         
+95/105                                
+96/105 [preparacion-h5]               
+97/105                                
+98/105 [fig-precision-h5]             
+99/105                                
+100/105 [tabla-intervalos-h5]          
+101/105                                
+102/105 [tabla-dm-h5]                  
+103/105                                
+104/105 [tabla-sensibilidad-h5]        
+105/105                                
+[31moutput file: analisis_inicial.knit.md
+
+[39m[1mpandoc [22m
+  to: html
+  output-file: analisis_inicial.html
+  standalone: true
+  embed-resources: true
+  section-divs: true
+  html-math-method: mathjax
+  wrap: none
+  default-image-extension: png
+  toc: true
+  toc-depth: 2
+  number-sections: true
+  
+[1mmetadata[22m
+  document-css: false
+  link-citations: true
+  lang: es
+  title: Proyecto Índice de mora de la cartera de consumo
+  subtitle: Análisis Exploratorio, Construcción y Validación del Modelo
+  author:
+    - Esteban Daza Palomino
+    - Juan David Garro Arboleda
+    - Sara Jurado Giraldo
+  date: last-modified
+  date-format: long
+  toc-title: Contenido
+  code-summary: Ver código
+  
+Output created: analisis_inicial.html
+
+Warning messages:
+1: In grid.Call.graphics(C_text, as.graphicsAnnot(x$label), x$x, x$y,  :
+  conversion failure on 'Estacional (∇12)' in 'mbcsToSbcs': for ∇ (U+2207)
+2: In grid.Call.graphics(C_text, as.graphicsAnnot(x$label), x$x, x$y,  :
+  conversion failure on 'Regular y estacional (∇∇12)' in 'mbcsToSbcs': for ∇ (U+2207)
+3: In grid.Call.graphics(C_text, as.graphicsAnnot(x$label), x$x, x$y,  :
+  conversion failure on 'Regular y estacional (∇∇12)' in 'mbcsToSbcs': for ∇ (U+2207)
+4: In grid.Call.graphics(C_text, as.graphicsAnnot(x$label), x$x, x$y,  :
+  conversion failure on 'Regular (∇)' in 'mbcsToSbcs': for ∇ (U+2207)
+5: In sqrt(diag(fit$var.coef)) : NaNs produced

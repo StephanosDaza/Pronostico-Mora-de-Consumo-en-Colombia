@@ -1,0 +1,3 @@
+Files /tmp/evidencia_h6_original/procesados/h5/bootstrap_arima_h5/sesion.txt and /tmp/h6_reproducibilidad.uacTnl/repositorio/datos/procesados/h5/bootstrap_arima_h5/sesion.txt differ
+Files /tmp/evidencia_h6_original/procesados/h5/diebold_mariano_h5/metodo_y_sesion.txt and /tmp/h6_reproducibilidad.uacTnl/repositorio/datos/procesados/h5/diebold_mariano_h5/metodo_y_sesion.txt differ
+Files /tmp/evidencia_h6_original/procesados/h5/sensibilidad_h5/metodo_y_sesion.txt and /tmp/h6_reproducibilidad.uacTnl/repositorio/datos/procesados/h5/sensibilidad_h5/metodo_y_sesion.txt differ

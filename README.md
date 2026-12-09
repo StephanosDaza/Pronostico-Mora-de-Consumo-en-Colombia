@@ -3,7 +3,7 @@
 Trabajo final de Series de Tiempo Univariadas (UNAL Medellín, 2026-II).
 Esteban Daza Palomino, Juan David Garro Arboleda y Sara Jurado Giraldo.
 
-## Funciones de pronóstico para el H5
+## Funciones de pronóstico
 
 `R/pronostico.R` genera pronósticos por origen con el modelo ARIMA con regresoras,
 ETS automático, Holt–Winters aditivo y naive estacional. La función usa la información
@@ -13,7 +13,7 @@ hasta el origen y permite horizontes de uno a seis meses por el rezago de la tas
 y horizonte parametrizables. La función reutiliza el modelo final y los referentes de
 `R/pronostico.R`, valida fechas, datos e intervalos, y devuelve resultados con auditoría.
 
-## Informe parametrizado (Hito 6)
+## Informe parametrizado
 
 `consulta_mora.qmd` genera un informe HTML con actualización de datos, pronóstico e
 información de auditoría. Ajusta `fecha_corte` y `horizonte` en los parámetros YAML y
@@ -37,7 +37,7 @@ calidad de cartera no tienen API; están en `datos/crudos/` y se descargaron de
 
 ```
 ejecutar-todo.R       restaura dependencias, ejecuta el análisis y renderiza el informe
-consulta_mora.qmd     informe parametrizado de pronóstico para el Hito 6
+consulta_mora.qmd     informe parametrizado de pronóstico
 renv.lock             versiones de R y de los paquetes del proyecto
 R/                    funciones propias
   descarga.R            descarga de datos.gov.co
@@ -56,7 +56,7 @@ R/                    funciones propias
   intervencion.R        rampas, ficticias y regresión con errores SARIMA
   tasa.R                regresoras rezagadas y correlación preblanqueada
   pronostico.R          validación mensual y piloto con cuatro modelos
-  consulta.R            consulta parametrizada con auditoría para el Hito 6
+  consulta.R            consulta parametrizada con auditoría
 analisis/             scripts que se ejecutan, en orden
   01_construir_serie.R  serie, tasa, validación y características
   02_particion.R        paso 1 de la solución: muestra y fecha de corte
@@ -69,8 +69,9 @@ analisis/             scripts que se ejecutan, en orden
   09_tasa.R             incorporación de tasa y selección del modelo final
   10_origen_movil.R     pronósticos fuera de muestra y escalador del MASE
   11_bootstrap_arima.R  cobertura y ancho de las bandas gaussianas y bootstrap
-  12_diebold_mariano.R  comparación con ETS y naive estacional
-  13_sensibilidad.R     sensibilidad a ventanas y a tramos de evaluación
+  12_diebold_mariano.R  comparación con ETS, naive estacional y naive
+  13_sensibilidad.R     sensibilidad a ventanas, a tramos de evaluación y a meses atípicos
+  14_pronostico_final.R prueba de las ficticias y pronóstico desde la fecha de corte
 analisis_inicial.qmd  análisis exploratorio, construcción y validación del modelo
 datos/crudos/         archivos originales que no se descargan por código
 datos/procesados/     salidas de los scripts (no se versionan)
@@ -79,7 +80,7 @@ figuras/              figuras de los scripts (no se versionan)
 
 ## Ejecución
 
-Instala R (el archivo `renv.lock` registra R 4.4.2) y Quarto CLI. Asegúrate de que
+Instala R y Quarto CLI. En Windows con R 4.5 instala también Rtools 4.5 (<https://cran.r-project.org/bin/windows/Rtools/>), porque `renv` compila algunos paquetes desde el código fuente. Asegúrate de que
 `Rscript` y `quarto` estén disponibles en la terminal. Si Quarto no está en el `PATH`,
 configura `QUARTO_PATH` con la ruta completa a su ejecutable. Ejecuta el siguiente comando
 desde la raíz del repositorio.
@@ -89,8 +90,8 @@ Rscript ejecutar-todo.R
 ```
 
 La primera ejecución requiere acceso a CRAN para instalar `renv` y restaurar los paquetes
-en la biblioteca del proyecto. El script ejecuta los pasos 01–13 en orden y se detiene si
-algún paso falla. Genera los CSV en `datos/procesados/`, incluidas las salidas del H5 para
+en la biblioteca del proyecto. El script ejecuta los pasos 01–14 en orden y se detiene si
+algún paso falla. Genera los CSV en `datos/procesados/`, incluidas las salidas de la validación para
 25 orígenes y seis horizontes, y las figuras en `figuras/`. Por último, Quarto usa esas
 salidas para regenerar `analisis_inicial.html`, que puede abrirse en cualquier navegador.
 
@@ -130,11 +131,11 @@ Las figuras de la construcción del modelo quedan en `figuras/modelo/`: partici�
 variabilidad por año, serie original y transformada, diferenciaciones candidatas y ACF y PACF de la
 serie con diferencia regular.
 
-## Aplicación interactiva Shiny — Hito 6
+## Aplicación interactiva Shiny
 
 La aplicación permite consultar pronósticos de la mora de consumo
-utilizando la especificación estadística seleccionada en H4
-y validada en H5.
+con la especificación estadística seleccionada con el entrenamiento
+y validada con 25 orígenes móviles.
 
 ### Ejecución
 
@@ -199,4 +200,4 @@ Por esta razón, renv::status() puede indicar que no detecta
 su utilización directa.
 
 La aplicación no modifica los procedimientos ni los resultados
-de la validación histórica del H5.
+de la validación histórica.

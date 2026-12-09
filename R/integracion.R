@@ -32,14 +32,20 @@ resumen_diferencias <- function(x) {
 # Recibe: vector numérico ordenado en el tiempo.
 # Devuelve: una fila por diferenciación con el estadístico y el valor crítico al 5 % de cada prueba.
 #   KPSS, H0: la serie es estacionaria. Se rechaza si el estadístico supera el crítico.
-#   ADF con constante, H0: hay raíz unitaria. Se rechaza si el estadístico es menor que el crítico.
+#   ADF, H0: hay raíz unitaria. Se rechaza si el estadístico es menor que el crítico.
+#   En la serie sin diferenciar, que tiene tendencia, ADF lleva constante y tendencia y KPSS
+#   contrasta estacionariedad alrededor de una tendencia; en las diferencias, solo constante.
+#   Los rezagos de la ADF se eligen por AIC entre 0 y 12 y se reportan.
 pruebas_integracion <- function(x) {
   purrr::map_dfr(names(ETIQUETAS_DIFERENCIA), function(dif) {
     z <- aplicar_diferencia(x, dif)
-    kpss <- urca::ur.kpss(z, type = "mu", lags = "short")
-    adf  <- urca::ur.df(z, type = "drift", lags = 12, selectlags = "AIC")
+    con_tendencia <- dif == "ninguna"
+    kpss <- urca::ur.kpss(z, type = if (con_tendencia) "tau" else "mu", lags = "short")
+    adf  <- urca::ur.df(z, type = if (con_tendencia) "trend" else "drift", lags = 12, selectlags = "AIC")
     tibble::tibble(
       diferencia      = ETIQUETAS_DIFERENCIA[[dif]],
+      deterministicos = if (con_tendencia) "Constante y tendencia" else "Constante",
+      adf_rezagos     = sum(grepl("z.diff.lag", rownames(stats::coef(adf@testreg)))),
       kpss_estad      = kpss@teststat[1],
       kpss_critico_5  = kpss@cval[1, "5pct"],
       kpss_rechaza    = kpss@teststat[1] > kpss@cval[1, "5pct"],

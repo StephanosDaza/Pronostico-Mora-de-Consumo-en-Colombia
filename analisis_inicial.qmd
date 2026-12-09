@@ -29,7 +29,7 @@ execute:
 #| label: preparacion
 #| include: false
 
-# Antes de renderizar hay que correr los scripts de analisis/ en orden (01 a 13),
+# Antes de renderizar hay que correr los scripts de analisis/ en orden (01 a 14),
 # que dejan los CSV en datos/procesados/ y las figuras en figuras/modelo/
 # Las salidas del H5 se regeneran en datos/procesados/h5/.
 
@@ -873,11 +873,13 @@ int_pruebas |>
   transmute(Muestra = if_else(startsWith(muestra, "Entrenamiento"), "Entrenamiento", "Antes de los alivios"),
             `Diferenciación` = diferencia,
             KPSS = num(kpss_estad, 3), `KPSS rechaza` = si_no(kpss_rechaza),
-            ADF = num(adf_estad), `ADF rechaza` = si_no(adf_rechaza)) |>
-  knitr::kable(align = "llrrrr",
-               caption = paste0("KPSS (H0: estacionaria, crítico al 5 %: ", num(int_pruebas$kpss_critico_5[1], 3),
-                                ") y ADF con constante (H0: raíz unitaria, crítico al 5 %: cerca de ",
-                                num(int_pruebas$adf_critico_5[1]), ")."))
+            ADF = num(adf_estad), `Rezagos ADF` = adf_rezagos, `ADF rechaza` = si_no(adf_rechaza)) |>
+  knitr::kable(align = "llrrrrr",
+               caption = paste0("KPSS (H0: estacionaria) y ADF (H0: raíz unitaria), con rezagos de la ADF elegidos por AIC. ",
+                                "En la serie sin diferenciar ambas pruebas incluyen tendencia (críticos al 5 %: KPSS ",
+                                num(int_pruebas$kpss_critico_5[1], 3), ", ADF ", num(int_pruebas$adf_critico_5[1]),
+                                "); en las diferencias solo constante (KPSS ", num(int_pruebas$kpss_critico_5[2], 3),
+                                ", ADF cerca de ", num(int_pruebas$adf_critico_5[2]), ")."))
 ```
 
 Con el entrenamiento, la prueba ADF no rechaza la raíz unitaria en la serie
@@ -1451,11 +1453,13 @@ orígenes de la evaluación, según el procedimiento de la siguiente sección.
 leer_h5 <- function(carpeta, archivo) {
   readr::read_csv(file.path("datos", "procesados", "h5", carpeta, archivo), show_col_types = FALSE)
 }
-rendimiento_h5 <- leer_h5("sensibilidad_h5", "metricas_por_ventana.csv")
+# Este documento conserva la comparación del H5 (ETS y naive estacional); el naive simple
+# se reporta en el informe final.
+rendimiento_h5 <- leer_h5("sensibilidad_h5", "metricas_por_ventana.csv") |> filter(modelo != "Naive")
 precision_h5 <- filter(rendimiento_h5, ventana == "Creciente")
-tramos_h5 <- leer_h5("sensibilidad_h5", "metricas_por_tramo.csv")
+tramos_h5 <- leer_h5("sensibilidad_h5", "metricas_por_tramo.csv") |> filter(modelo != "Naive")
 intervalos_h5 <- leer_h5("bootstrap_arima_h5", "cobertura_y_ancho.csv")
-dm_h5 <- leer_h5("diebold_mariano_h5", "resultados.csv")
+dm_h5 <- leer_h5("diebold_mariano_h5", "resultados.csv") |> filter(referente != "Naive")
 origenes_h5 <- leer_h5("origen_movil_h5", "auditoria_origenes.csv")
 
 arima_h5 <- "Modelo final"

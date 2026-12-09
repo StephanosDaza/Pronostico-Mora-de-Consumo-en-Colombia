@@ -27,7 +27,7 @@ regresoras_modelo_final <- function(fechas, tasa) {
   as.matrix(x)
 }
 
-# Piloto de un origen: modelo final y tres referentes, sin buscar otra especificación.
+# Piloto de un origen: modelo final y cuatro referentes, sin buscar otra especificación.
 # Recibe: serie de mora, tasa mensual, origen y horizonte entre 1 y 6.
 # Devuelve: pronósticos, ajustes y regresoras futuras auditables. No usa observados futuros
 # para ajustar. Supone que la tasa del mes del origen ya estaba disponible/publicada.
@@ -56,7 +56,8 @@ pronostico_piloto <- function(serie, tasa, origen, horizonte = 6L) {
     "Modelo final" = forecast::forecast(ajustes[["Modelo final"]], xreg = xf, level = c(80, 95)),
     "ETS" = forecast::forecast(ajustes$ETS, h = horizonte, level = c(80, 95)),
     "Holt–Winters aditivo" = hw,
-    "Naive estacional" = forecast::snaive(y, h = horizonte, level = c(80, 95))
+    "Naive estacional" = forecast::snaive(y, h = horizonte, level = c(80, 95)),
+    "Naive" = forecast::naive(y, h = horizonte, level = c(80, 95))
   )
   tabla <- purrr::imap_dfr(pronos, function(pr, nombre) {
     tibble::tibble(origen = origen, fecha = fechas, horizonte = seq_len(horizonte),
@@ -68,4 +69,26 @@ pronostico_piloto <- function(serie, tasa, origen, horizonte = 6L) {
   futuras <- dplyr::bind_cols(tibble::tibble(fecha = fechas,
     tasa_desde = sumar_meses(fechas, -8), tasa_hasta = sumar_meses(fechas, -6)), tibble::as_tibble(xf))
   list(pronosticos = tabla, ajustes = ajustes, regresoras_futuras = futuras)
+}
+
+# Trayectorias por bootstrap de residuos para el modelo final (errores ARIMA(1,1,0)).
+# Es el mismo procedimiento de analisis/11_bootstrap_arima.R, aplicado a un solo origen.
+# Recibe: ajuste del modelo final, fechas del entrenamiento, pronóstico puntual y réplicas.
+# Devuelve: matriz réplicas × horizonte con trayectorias simuladas en niveles. Remuestrea
+# residuos centrados de forma independiente y condiciona a coeficientes y regresoras.
+trayectorias_bootstrap <- function(fit, fechas, puntual, replicas = 5000L) {
+  phi <- unname(stats::coef(fit)[["ar1"]])
+  residuos <- residuos_modelo(fit, fechas)$residuo
+  stopifnot(is.finite(phi), abs(phi) < 1, all(is.finite(residuos)))
+  h_max <- length(puntual)
+  innovaciones <- matrix(sample(residuos - mean(residuos), replicas * h_max, replace = TRUE),
+                         nrow = replicas)
+  diferencia <- nivel <- numeric(replicas)
+  trayectorias <- matrix(NA_real_, nrow = replicas, ncol = h_max)
+  for (h in seq_len(h_max)) {
+    diferencia <- phi * diferencia + innovaciones[, h]
+    nivel <- nivel + diferencia
+    trayectorias[, h] <- puntual[h] + nivel
+  }
+  trayectorias
 }

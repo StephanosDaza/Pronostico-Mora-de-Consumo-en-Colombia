@@ -3,7 +3,7 @@ library(dplyr)
 for (f in list.files("R", pattern = "\\.R$", full.names = TRUE)) source(f, encoding = "UTF-8")
 
 leer <- function(path) readr::read_csv(path, show_col_types = FALSE)
-modelos <- c("Modelo final", "ETS", "Naive estacional")
+modelos <- c("Modelo final", "ETS", "Naive estacional", "Naive")
 serie <- validar_meses_pronostico(leer("datos/procesados/serie_partida.csv"), "mora_pct", "Serie de mora")
 tasa <- leer("datos/procesados/tibc_mensual.csv")
 creciente <- leer("datos/procesados/h5/origen_movil_h5/pronosticos.csv") |>
@@ -41,7 +41,7 @@ fija <- bind_rows(lapply(ajustes, `[[`, "pronosticos")) |>
   left_join(referencia, by = clave, relationship = "one-to-one") |>
   mutate(error = observado - pronostico, ventana = "Fija de 84 meses")
 auditoria <- bind_rows(lapply(ajustes, `[[`, "auditoria"))
-stopifnot(nrow(fija) == 450L, nrow(creciente) == 450L,
+stopifnot(nrow(fija) == 600L, nrow(creciente) == 600L,
           nrow(anti_join(referencia, fija, by = clave)) == 0L,
           all(is.finite(fija$error)), all(is.finite(fija$escala_comun)),
           all(is.finite(auditoria$coef_caida)), all(is.finite(auditoria$coef_rebote)))
@@ -59,8 +59,22 @@ por_tramo <- datos |>
   group_by(tramo, modelo, horizonte) |>
   summarise(n = n(), rmse = sqrt(mean(error^2)),
             mase = mean(abs(error) / escala_mase), .groups = "drop")
-stopifnot(nrow(por_ventana) == 36L, all(por_ventana$n == 25L),
-          nrow(por_tramo) == 36L, all(por_tramo$n == if_else(por_tramo$tramo == "Primeros 13", 13L, 12L)))
+stopifnot(nrow(por_ventana) == 48L, all(por_ventana$n == 25L),
+          nrow(por_tramo) == 48L, all(por_tramo$n == if_else(por_tramo$tramo == "Primeros 13", 13L, 12L)))
+
+# Tercera dimensión: exclusión de atípicos de la evaluación. Se toman los tres meses objetivo
+# con mayor error absoluto medio entre los cuatro métodos (no solo del ARIMA, para no favorecerlo)
+# y se recalculan las métricas sin esos meses, en todos los horizontes.
+meses_dificiles <- creciente |>
+  group_by(fecha) |>
+  summarise(error_abs_medio = mean(abs(error)), n = n(), .groups = "drop") |>
+  slice_max(error_abs_medio, n = 3)
+sin_atipicos <- creciente |>
+  filter(!fecha %in% meses_dificiles$fecha) |>
+  group_by(modelo, horizonte) |>
+  summarise(n = n(), rmse = sqrt(mean(error^2)),
+            mase = mean(abs(error) / escala_mase), .groups = "drop")
+stopifnot(nrow(meses_dificiles) == 3L, nrow(sin_atipicos) == 24L, all(sin_atipicos$n < 25L))
 
 carpeta <- "datos/procesados/h5/sensibilidad_h5"
 dir.create(carpeta, recursive = TRUE, showWarnings = FALSE)
@@ -68,9 +82,13 @@ readr::write_csv(por_ventana, file.path(carpeta, "metricas_por_ventana.csv"))
 readr::write_csv(por_tramo, file.path(carpeta, "metricas_por_tramo.csv"))
 readr::write_csv(datos, file.path(carpeta, "pronosticos.csv"))
 readr::write_csv(auditoria, file.path(carpeta, "auditoria_ventana_fija.csv"))
+readr::write_csv(meses_dificiles, file.path(carpeta, "meses_excluidos.csv"))
+readr::write_csv(sin_atipicos, file.path(carpeta, "metricas_sin_atipicos.csv"))
 writeLines(c("MASE: error absoluto dividido por el promedio de diferencias absolutas a rezago 12 en el entrenamiento de cada origen y ventana.",
              "MASE de escala común: usa el escalador de la ventana creciente para ambas ventanas en cada origen.",
              "Los tramos se definen por fecha de origen y usan los pronósticos de la ventana creciente.",
              capture.output(sessionInfo())), file.path(carpeta, "metodo_y_sesion.txt"))
 print(filter(por_ventana, horizonte == 6L), n = Inf, width = Inf)
 print(filter(por_tramo, horizonte == 6L), n = Inf, width = Inf)
+print(meses_dificiles)
+print(filter(sin_atipicos, horizonte == 6L), n = Inf, width = Inf)

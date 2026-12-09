@@ -7,7 +7,7 @@ serie <- validar_meses_pronostico(leer("serie_partida.csv"), "mora_pct", "Serie 
 tasa <- leer("tibc_mensual.csv")
 particion <- leer("particion.csv")
 origenes <- seq(particion$primer_origen[[1]], by = "month", length.out = N_ORIGENES)
-modelos <- c("Modelo final", "ETS", "Holt–Winters aditivo", "Naive estacional")
+modelos <- c("Modelo final", "ETS", "Holt–Winters aditivo", "Naive estacional", "Naive")
 stopifnot(length(origenes) == 25L, HORIZONTE == 6L,
           max(origenes) == particion$ultimo_origen[[1]],
           sumar_meses(max(origenes), HORIZONTE) == particion$ultimo_pronostico[[1]])
@@ -39,7 +39,7 @@ auditoria <- bind_rows(lapply(ajustes, `[[`, "auditoria"))
 
 esperados <- tidyr::expand_grid(origen = origenes, horizonte = seq_len(HORIZONTE), modelo = modelos)
 claves <- select(resultados, origen, horizonte, modelo)
-stopifnot(nrow(resultados) == 600L, !anyDuplicated(claves), nrow(anti_join(esperados, claves,
+stopifnot(nrow(resultados) == 750L, !anyDuplicated(claves), nrow(anti_join(esperados, claves,
           by = c("origen", "horizonte", "modelo"))) == 0L,
           all(meses_entre(resultados$origen, resultados$fecha) == resultados$horizonte),
           all(vapply(select(resultados, where(is.numeric)), function(x) all(is.finite(x)), logical(1))),

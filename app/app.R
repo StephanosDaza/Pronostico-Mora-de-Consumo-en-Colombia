@@ -75,7 +75,7 @@ ui <- fluidPage(
   div(
     class = "encabezado",
     h2("Monitor de mora de consumo en Colombia"),
-    p("Series de Tiempo Univariadas | Hito 6"),
+    p("Series de Tiempo Univariadas | 2026-II"),
     p("Esteban Daza Palomino · Juan David Garro Arboleda · Sara Jurado Giraldo")
   ),
 
@@ -249,7 +249,7 @@ ui <- fluidPage(
             h4("Validación"),
 
             p("La especificación corresponde al modelo
-               seleccionado en H4 y validado en H5
+               seleccionado con el entrenamiento y validado
                mediante 25 orígenes móviles comunes."),
 
             h4("Alcance y limitaciones"),
@@ -266,7 +266,7 @@ ui <- fluidPage(
                considerarse los rezagos de publicación."),
 
             p("La aplicación no sustituye la validación
-               estadística fuera de muestra del H5."),
+               estadística fuera de muestra."),
 
             h4("Fuentes"),
 

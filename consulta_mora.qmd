@@ -1,6 +1,6 @@
 ---
 title: "Pronóstico de la mora en la cartera de consumo en Colombia"
-subtitle: "Informe parametrizado de consulta — Hito 6"
+subtitle: "Informe parametrizado de consulta"
 author:
   - Esteban Daza Palomino
   - Juan David Garro Arboleda
@@ -66,7 +66,7 @@ de la cartera de consumo en Colombia y generar pronósticos
 para horizontes de uno a seis meses.
 
 La consulta reutiliza la especificación estadística
-seleccionada y validada durante los hitos 4 y 5 del proyecto.
+seleccionada con el entrenamiento y validada fuera de muestra.
 Los parámetros modifican la muestra disponible para
 la estimación y el horizonte de pronóstico, pero no
 la estructura del modelo seleccionado.
@@ -365,11 +365,11 @@ knitr::kable(
 # Alcance y limitaciones
 
 La consulta utiliza la especificación previamente
-seleccionada en el H4. No realiza una nueva búsqueda
+seleccionada con el entrenamiento. No realiza una nueva búsqueda
 de modelos candidatos.
 
 Los resultados operativos de este informe no sustituyen
-la evaluación fuera de muestra del H5, desarrollada
+la evaluación fuera de muestra, desarrollada
 con 25 orígenes comunes y seis horizontes.
 
 Los intervalos presentados aquí son gaussianos.
@@ -389,5 +389,4 @@ publicación de las fuentes oficiales.
 
 - [Distribución de cartera por producto](https://www.datos.gov.co/d/rvii-eis8).
 - [Tasa de interés bancario corriente](https://www.datos.gov.co/d/pare-7x5i).
-- Funciones y procedimientos estadísticos desarrollados
-  en los hitos 4 y 5 del proyecto.
+- Funciones del repositorio en `R/`.

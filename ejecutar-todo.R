@@ -59,7 +59,8 @@ local({
     stop("Versiones distintas de renv.lock: ", paste(diferencias, collapse = ", "), call. = FALSE)
   }
 
-  # Los pasos 01 a 09 preparan los datos y ajustan el modelo. Los pasos 10 a 13 lo validan.
+  # Los pasos 01 a 09 preparan los datos y ajustan el modelo. Los pasos 10 a 13 lo validan
+  # y el 14 produce el pronóstico desde la fecha de corte.
   # c() reúne los nombres en un vector y file.path() añade la carpeta analisis a cada uno.
   pasos <- file.path("analisis", c(
     "01_construir_serie.R",
@@ -74,7 +75,8 @@ local({
     "10_origen_movil.R",
     "11_bootstrap_arima.R",
     "12_diebold_mariano.R",
-    "13_sensibilidad.R"
+    "13_sensibilidad.R",
+    "14_pronostico_final.R"
   ))
 
   # for recorre las rutas y source() ejecuta el archivo de cada paso.

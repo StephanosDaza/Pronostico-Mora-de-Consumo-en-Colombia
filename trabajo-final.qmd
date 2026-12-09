@@ -5,7 +5,8 @@ author:
   - "Esteban Daza Palomino"
   - "Juan David Garro Arboleda"
   - "Sara Jurado Giraldo"
-date: "8 de diciembre de 2026"
+date: 2026-12-08
+date-format: long
 lang: es
 bibliography: referencias_final.bib
 reference-section-title: "Referencias"
@@ -46,7 +47,7 @@ execute:
 #| label: preparacion
 #| include: false
 
-# Este informe utiliza las salidas verificables generadas por ejecutar-todo.R.
+# Este informe lee las salidas que genera ejecutar-todo.R.
 # Ejecutar primero: Rscript ejecutar-todo.R
 for (f in list.files("R", pattern = "\\.R$", full.names = TRUE)) {
   source(f, encoding = "UTF-8")
@@ -105,69 +106,358 @@ fecha_min <- serie$fecha[which.min(serie$mora_pct)]
 fecha_max <- serie$fecha[which.max(serie$mora_pct)]
 max_diferencia_icv <- max(abs(validacion_icv$diferencia), na.rm = TRUE)
 n_validacion_icv <- nrow(validacion_icv)
+
+leer <- function(...) readr::read_csv(file.path("datos", "procesados", ...), show_col_types = FALSE)
+pruebas_int <- leer("integracion_pruebas.csv") |> dplyr::filter(startsWith(muestra, "Entrenamiento"))
+wald <- leer("pronostico_final", "wald_ficticias.csv")
+final <- leer("pronostico_final", "pronostico.csv")
+supuestos <- leer("pronostico_final", "supuestos_residuos.csv")
+pron <- leer("h5", "origen_movil_h5", "pronosticos.csv")
+dm <- leer("h5", "diebold_mariano_h5", "resultados.csv")
+cob <- leer("h5", "bootstrap_arima_h5", "cobertura_y_ancho.csv")
+ventana <- leer("h5", "sensibilidad_h5", "metricas_por_ventana.csv")
+tramo <- leer("h5", "sensibilidad_h5", "metricas_por_tramo.csv")
+sin_atip <- leer("h5", "sensibilidad_h5", "metricas_sin_atipicos.csv")
+excluidos <- leer("h5", "sensibilidad_h5", "meses_excluidos.csv")
+
+num <- function(x, d = 2) formatC(x, digits = d, format = "f", decimal.mark = ",", big.mark = ".")
+pct <- function(x, d = 0) paste0(num(x, d), " %")
+pval <- function(p) ifelse(p < 0.001, "< 0,001", num(p, 3))
+mes <- function(f) {
+  m <- c("ene.", "feb.", "mar.", "abr.", "may.", "jun.", "jul.", "ago.", "sep.", "oct.", "nov.", "dic.")
+  paste(m[lubridate::month(f)], lubridate::year(f))
+}
+etiqueta <- c("Modelo final" = "ARIMA con regresoras", "ETS" = "ETS",
+              "Naive" = "Naive", "Naive estacional" = "Naive estacional",
+              "Holt–Winters aditivo" = "Holt–Winters aditivo")
+referentes <- c("Naive", "Naive estacional", "ETS")
+nombre_min <- c("Naive" = "el naive", "Naive estacional" = "el naive estacional", "ETS" = "ETS")
+
+# Métricas por horizonte con el escalador del entrenamiento de cada origen
+metricas <- pron |>
+  dplyr::group_by(modelo, horizonte) |>
+  dplyr::summarise(n = dplyr::n(), rmse = sqrt(mean(error^2)),
+                   mase = mean(abs(error) / escala_mase), .groups = "drop")
+m_de <- function(mod, h, col = "mase") metricas[[col]][metricas$modelo == mod & metricas$horizonte == h]
+dm_de <- function(ref, h) dplyr::filter(dm, referente == ref, horizonte == h)
+cob_de <- function(niv, h) dplyr::filter(cob, nivel == niv, horizonte == h)
+
+# Respuesta a la pregunta en los horizontes 3 y 6
+banda <- function(c, n = 25) c(max(0, c - 1.96 * sqrt(c * (1 - c) / n)), min(1, c + 1.96 * sqrt(c * (1 - c) / n))) * 100
+respuesta <- purrr::map_dfr(c(3, 6), function(h) {
+  gana <- all(sapply(referentes, function(r) m_de("Modelo final", h) < m_de(r, h)))
+  signif <- all(sapply(referentes, function(r) dm_de(r, h)$valor_p_holm < 0.05))
+  c80 <- cob_de(80, h)$gauss_cobertura_pct; c95 <- cob_de(95, h)$gauss_cobertura_pct
+  calibra <- c80 >= banda(0.80)[1] & c80 <= banda(0.80)[2] & c95 >= banda(0.95)[1] & c95 <= banda(0.95)[2]
+  tibble::tibble(h = h, gana = gana, signif = signif, calibra = calibra,
+                 veredicto = dplyr::case_when(gana & signif & calibra ~ "afirmativa",
+                                              gana ~ "parcial", TRUE ~ "negativa"))
+})
+mejor_ref <- function(h) { v <- sapply(referentes, function(r) m_de(r, h)); names(v)[which.min(v)] }
 ```
 
-# Resumen
+# Resumen {.unnumbered}
 
-Este trabajo desarrolla y evalúa un procedimiento para pronosticar el índice mensual de mora de la cartera de consumo de los establecimientos de crédito en Colombia. El indicador se construye a partir de los saldos reportados a la Superintendencia Financiera y se define como la proporción del saldo que no se encuentra vigente. La muestra disponible para el ejercicio comprende 139 observaciones, desde enero de 2015 hasta julio de 2026.
+Este trabajo evalúa si una regresión con errores ARIMA pronostica el índice mensual de mora de la cartera de consumo en Colombia a tres y seis meses mejor que tres referentes sencillos, para que la Superintendencia Financiera la use como alerta antes de decidir instrucciones de provisión. El índice se construye con los saldos de la base *Distribución de cartera por producto* y reproduce el indicador oficial. La serie va de enero de 2015 a julio de 2026, con `r n_meses` observaciones.
 
-La investigación aborda tres dificultades de la serie: la perturbación asociada a los alivios crediticios de 2020–2021, la estacionalidad mensual y la relación rezagada con la tasa de interés bancario corriente de consumo. La especificación seleccionada es una regresión con errores ARIMA(1,1,0), dos rampas de intervención, once indicadores mensuales y el promedio de la tasa de interés de los meses \(t-6\), \(t-7\) y \(t-8\).
+El modelo, especificado solo con el entrenamiento de 2015 a 2023, tiene errores ARIMA(1,1,0), dos rampas para la caída y el rebote de los alivios de 2020, once indicadoras mensuales y el promedio de la tasa de interés de consumo de seis a ocho meses atrás. Con 25 orígenes móviles se compara con el naive, el naive estacional y ETS mediante MASE, RMSE, la prueba de Diebold y Mariano con ajuste de Holm, la cobertura de los intervalos y un análisis de sensibilidad. A tres meses la respuesta es `r respuesta$veredicto[1]` y a seis es `r respuesta$veredicto[2]`; el RMSE del modelo es `r num(m_de("Modelo final", 3, "rmse"), 2)` y `r num(m_de("Modelo final", 6, "rmse"), 2)` puntos porcentuales, respectivamente. La implementación incluye un repositorio reproducible con `renv`, un informe Quarto parametrizado por fecha de corte y horizonte y una aplicación Shiny.
 
-La evaluación se realiza mediante 25 orígenes móviles comunes y horizontes de uno a seis meses. El modelo presenta el menor RMSE y MASE frente a los dos referentes en los horizontes examinados. A seis meses, el RMSE es 0,456 puntos porcentuales, frente a 0,598 de ETS y 1,600 del ingenuo estacional. Los contrastes unilaterales de Diebold–Mariano, con corrección de Harvey–Leybourne–Newbold y ajuste de Holm para doce comparaciones, respaldan una menor pérdida cuadrática frente al ingenuo estacional en los seis horizontes. Frente a ETS no se rechaza la hipótesis nula en ninguno. Por tanto, los resultados no permiten afirmar superioridad estadística frente a ambos referentes a la vez.
+**Palabras clave:** mora crediticia, cartera de consumo, regresión con errores ARIMA, intervención, origen móvil, MASE, Diebold y Mariano.
 
-La implementación incluye un repositorio con dependencias fijadas mediante `renv`, un informe Quarto parametrizado y una aplicación Shiny que permite seleccionar fecha de corte, horizonte y fuente de datos. La herramienta es un apoyo de seguimiento estadístico y no sustituye los ejercicios de estrés ni constituye una recomendación automática de provisiones.
+# Planteamiento del problema y pregunta de investigación {#sec-problema}
 
-**Palabras clave:** mora crediticia, cartera de consumo, ARIMA, intervención, pronóstico, origen móvil, MASE, Diebold–Mariano.
+La mora de la cartera de consumo es uno de los indicadores con los que la Superintendencia Financiera de Colombia sigue el riesgo de crédito del sistema. Con ella decide si imparte instrucciones prudenciales a los establecimientos de crédito antes de que el deterioro se convierta en pérdidas sin cubrir. El caso más reciente es la Circular Externa 026 de 2022, que pidió a las entidades reconocer el mayor riesgo de los deudores de consumo y les permitió constituir una provisión general adicional sobre esa cartera [@sfc_circular_026].
 
-# 1. Planteamiento del problema
+Equivocarse al anticipar el deterioro cuesta en los dos sentidos. Si la mora se sobreestima, las entidades inmovilizan en provisiones un capital que no hacía falta; si se subestima, las pérdidas llegan sin estar cubiertas. Hoy la proyección de la mora se hace con el Esquema de Pruebas de Resistencia: cada entidad proyecta a tres años su cartera vencida y sus provisiones por modalidad, bajo un escenario base y uno adverso que fija la Superintendencia [@sfc_circular_051]. Ese ejercicio depende de supuestos macroeconómicos y mira el mediano plazo. No entrega un pronóstico estadístico de corto plazo de la serie agregada ni dice con qué error se cumple.
 
-La evolución de la mora de la cartera de consumo constituye un indicador del deterioro del riesgo crediticio de los establecimientos de crédito en Colombia. Su comportamiento es relevante para la Superintendencia Financiera de Colombia, que supervisa el riesgo del sistema y establece lineamientos sobre la constitución de provisiones.
+Los horizontes de tres y seis meses se derivan de la forma en que se tomó la decisión de 2022. El proyecto de circular se publicó para comentarios a mediados de noviembre, con plazo hasta el 18 de noviembre [@sfc_proyecto_022]; la circular se expidió el 29 de noviembre y exigió constituir la provisión a más tardar el 31 de diciembre [@sfc_circular_026]. Entre la consulta y la provisión constituida pasaron unas seis semanas, a las que se suma el análisis previo de la Superintendencia. Una alerta útil debe llegar con al menos un trimestre de anticipación, y por eso el primer horizonte es de tres meses. El segundo, de seis meses, responde a la velocidad del deterioro: entre la expedición de la circular y el máximo de la serie, en noviembre de 2023, pasó un año, y una alerta a seis meses permite ver si el aumento persiste antes de que alcance su punto más alto. Seis meses es además el horizonte más largo que se pronostica sin proyectar la tasa de interés, porque la tasa entra al modelo con un rezago de seis meses.
 
-La Circular Externa 026 de 2022 constituye un antecedente de las medidas adoptadas frente al posible deterioro de la cartera de consumo. Anticipar dicho deterioro puede contribuir a la evaluación de medidas prudenciales. Una sobreestimación de la mora puede conducir a provisiones mayores de las necesarias, mientras que una subestimación puede dejar exposiciones insuficientemente cubiertas [@sfc_circular_026].
+El índice se construye con los saldos de la base *Distribución de cartera por producto* de la Superintendencia [@sfc_cartera], y la covariable es la tasa de interés bancario corriente para consumo y ordinario que certifica la misma entidad [@sfc_tibc]. Con fecha de corte del 31 de julio de 2026 la serie tiene `r n_meses` observaciones mensuales, de enero de 2015 a julio de 2026.
 
-El Esquema de Pruebas de Resistencia contempla proyecciones de cartera vencida y provisiones bajo escenarios macroeconómicos a tres años [@sfc_circular_051]. Este ejercicio responde a una necesidad distinta de la anticipación estadística de corto plazo de la mora agregada. Se propone complementar esa perspectiva mediante una herramienta de seguimiento mensual, con pronósticos a tres y seis meses. El primer horizonte permite examinar la evolución cercana; el segundo permite evaluar la posible persistencia del deterioro. Estos horizontes corresponden al diseño de la herramienta y no a una periodicidad reglamentaria obligatoria.
+La pregunta de investigación es la siguiente.
 
-La investigación utiliza el índice mensual de mora de consumo construido a partir de los saldos reportados en la base *Distribución de cartera por producto* de la Superintendencia Financiera. Como covariable se considera la tasa de interés bancario corriente para consumo y ordinario. Su incorporación con rezagos de al menos seis meses permite producir pronósticos de hasta seis meses sin proyectar una trayectoria futura de la tasa, bajo el supuesto de que la tasa correspondiente al mes del origen ya está disponible.
+> ¿Pronostica una regresión con errores ARIMA, con intervención por los alivios de 2020 y 2021, efectos mensuales fijos y la tasa de interés de consumo rezagada, el índice mensual de mora de la cartera de consumo en Colombia a tres y seis meses con menor MASE que el naive, el naive estacional y el suavizamiento exponencial ETS, de modo que la Superintendencia Financiera pueda usarlo como alerta para decidir si imparte instrucciones de provisión adicional sobre esa cartera?
 
-## 1.1 Pregunta de investigación
+La respuesta se considera afirmativa en un horizonte cuando se cumplen tres condiciones, todas medidas fuera de muestra con los 25 orígenes de la validación. El MASE del modelo es menor que el de cada uno de los tres referentes. La prueba unilateral de Diebold y Mariano, con la corrección de Harvey, Leybourne y Newbold, rechaza la igualdad de la pérdida cuadrática frente a cada referente con valor $p$ ajustado por Holm menor que 0,05. Y la cobertura empírica de los intervalos queda dentro de la banda de compatibilidad con su nivel nominal, que con 25 orígenes va de 64,3 % a 95,7 % para el intervalo al 80 % y de 86,5 % a 100 % para el intervalo al 95 % (@sec-marco-evaluacion). Si el modelo gana en MASE pero la diferencia no se distingue del ruido muestral, la respuesta es parcial; si no gana en MASE, es negativa.
 
-¿Una regresión con errores ARIMA, intervenciones asociadas a los alivios crediticios de la pandemia, efectos mensuales y tasa de interés de consumo rezagada permite pronosticar la mora mensual de la cartera de consumo en Colombia a tres y seis meses con mayor precisión que el ingenuo estacional y el suavizamiento exponencial ETS?
+Cada respuesta cambia lo que haría la Superintendencia. Si es afirmativa, tendría una alerta de corto plazo con error conocido, como complemento de las pruebas de resistencia, para anticipar medidas como la de 2022. Si es negativa, la alerta de corto plazo puede construirse con un referente sencillo, sin mantener un modelo con regresoras, y las pruebas de resistencia siguen como herramienta de mediano plazo. Si nadie la responde, la decisión de provisionar se sigue tomando con escenarios de tres años o con la lectura directa de la serie, sin una medida del error esperable a tres y seis meses.
 
-## 1.2 Criterio de respuesta
+# Objetivo general {#sec-objetivo-general}
 
-La capacidad predictiva se evalúa fuera de muestra mediante el error absoluto medio escalado (MASE) y la raíz del error cuadrático medio (RMSE). Para establecer superioridad predictiva en cada horizonte, se considera que el modelo debe presentar MASE inferior al de ambos referentes y evidencia de menor pérdida cuadrática mediante la prueba unilateral de Diebold–Mariano, con corrección de Harvey–Leybourne–Newbold y nivel de significancia del 5 %, considerando el ajuste de Holm por comparaciones múltiples.
+Evaluar, con validación de origen móvil sobre 25 orígenes entre diciembre de 2023 y diciembre de 2025, si una regresión con errores ARIMA con intervención por los alivios, efectos mensuales fijos y tasa de interés rezagada pronostica el índice mensual de mora de la cartera de consumo en Colombia a tres y seis meses con menor MASE que el naive, el naive estacional y ETS, con diferencia significativa en la prueba unilateral de Diebold y Mariano al 5 % después del ajuste de Holm y con cobertura empírica de los intervalos al 80 y al 95 % dentro de su banda de compatibilidad.
 
-La calibración de los intervalos de predicción al 80 % y al 95 % se examina adicionalmente mediante su cobertura empírica y bandas aproximadas de compatibilidad alrededor de los niveles nominales. La ausencia de significancia estadística no se interpreta como evidencia de igualdad entre modelos.
+El objetivo se cumple cuando existen, para los dos horizontes, la tabla de MASE, la de Diebold y Mariano y la de cobertura sobre los mismos 25 orígenes, y con ellas se puede decir cuál de las tres condiciones se satisface.
 
-# 2. Objetivos y trazabilidad
-
-## 2.1 Objetivo general
-
-Evaluar la capacidad predictiva de una regresión con errores ARIMA, intervenciones, efectos mensuales y tasa de interés de consumo rezagada, frente al ingenuo estacional y al suavizamiento exponencial ETS, para el pronóstico a tres y seis meses de la mora mensual de consumo en Colombia, mediante 25 orígenes móviles y los criterios de precisión, superioridad estadística y calibración de intervalos establecidos anteriormente.
-
-## 2.2 Objetivos específicos
+# Objetivos específicos {#sec-objetivos-especificos}
 
 1. Validar el índice mensual de mora de consumo construido con los saldos de cartera frente al indicador oficial de calidad de cartera de la Superintendencia Financiera.
-2. Caracterizar la tendencia, la estacionalidad y los quiebres del índice, considerando el efecto de diciembre con y sin castigos y las perturbaciones asociadas a los alivios crediticios de la pandemia.
-3. Especificar un modelo de regresión con errores ARIMA, intervenciones y tasa de interés rezagada, a partir de las decisiones de identificación, estimación y diagnóstico realizadas sobre la muestra de entrenamiento.
-4. Comparar la capacidad predictiva del modelo frente al ingenuo estacional y al suavizamiento exponencial ETS, mediante medidas de precisión, cobertura de intervalos, contrastes estadísticos y análisis de sensibilidad.
-5. Implementar el pronóstico mediante un repositorio reproducible, un informe Quarto parametrizado y una aplicación interactiva de consulta.
+2. Caracterizar la tendencia, la estacionalidad y los quiebres del índice, con el efecto de diciembre con y sin castigos y la perturbación de los alivios de 2020 y 2021.
+3. Especificar, con la muestra de entrenamiento, la regresión con errores ARIMA: orden de integración, identificación, intervención, rezago de la tasa, selección entre candidatos y diagnóstico.
+4. Comparar la capacidad predictiva del modelo frente al naive, el naive estacional y ETS con MASE y RMSE por horizonte, cobertura de los intervalos, prueba de Diebold y Mariano y análisis de sensibilidad.
+5. Implementar el pronóstico en un repositorio reproducible, un informe parametrizado por fecha de corte y horizonte y una aplicación de consulta.
 
-## 2.3 Matriz de trazabilidad
+Los resultados se presentan en el orden de los objetivos. La @tbl-trazabilidad liga cada objetivo con su producto y con el lugar del documento donde se encuentra.
 
-| Objetivo | Producto verificable |
-|---|---|
-| OE1. Validación del índice | Comparación gráfica y numérica con el indicador oficial. |
-| OE2. Caracterización | Descomposición de la serie, perfil mensual y análisis del quiebre de la pandemia. |
-| OE3. Especificación | Pruebas de integración, ACF y PACF, comparación de candidatos, coeficientes, diagnóstico y selección de regresoras. |
-| OE4. Validación predictiva | RMSE y MASE por horizonte, intervalos gaussianos y bootstrap, cobertura, Diebold–Mariano y sensibilidad. |
-| OE5. Implementación | Repositorio, informes parametrizados, aplicación Shiny y evidencia de reproducibilidad. |
+| Objetivo específico | Producto | Dónde |
+|---|---|---|
+| 1. Validar el índice | Índice construido frente al indicador oficial y diferencia máxima | @sec-indice |
+| 2. Caracterizar la serie | Serie con el periodo de alivios, perfil mensual y efecto de diciembre con y sin castigos | @sec-caracterizacion |
+| 3. Especificar el modelo | Transformación, pruebas de raíz unitaria, ACF y PACF, candidatos, intervención, rezago de la tasa, coeficientes, diagnóstico y pronóstico desde la fecha de corte | @sec-muestra a @sec-pronostico-final |
+| 4. Comparar la capacidad predictiva | MASE y RMSE por horizonte, cobertura, Diebold y Mariano y sensibilidad | @sec-validacion |
+| 5. Implementar el pronóstico | Repositorio, informe con dos fechas de corte y aplicación Shiny | @sec-implementacion |
 
-La matriz conecta cada objetivo con un producto que permite verificar su cumplimiento. El objetivo de implementación es complementario: no forma parte de la medición de la precisión predictiva, pero permite que el procedimiento pueda ejecutarse y consultarse.
+: Trazabilidad entre objetivos específicos, productos y secciones. {#tbl-trazabilidad}
 
-# 3. Datos y construcción del índice
+El cuarto objetivo, cumplido, cumple el objetivo general. Los tres primeros son condiciones para que la comparación sea válida: un índice que no reproduce el oficial, una serie mal caracterizada o un modelo especificado mirando la evaluación invalidarían la respuesta. El quinto deja la respuesta en una forma que la Superintendencia puede volver a producir con cada dato nuevo.
 
-## 3.1 Fuentes de información
+# Marco teórico {#sec-marco}
+
+Esta sección declara las herramientas que usa la solución, con sus supuestos y la fuente donde se encuentran. Todo lo definido aquí se usa después.
+
+## Notación {#sec-notacion}
+
+| Símbolo | Significado | Dónde se introduce |
+|---|---|---|
+| $y_t$ | Índice de mora de consumo en el mes $t$, en porcentaje | @sec-problema |
+| $T$, $T_0$ | Número de observaciones de la serie y del entrenamiento inicial | @sec-muestra |
+| $B$ | Operador de rezago, $B y_t = y_{t-1}$ | @sec-marco-estacionariedad |
+| $\nabla$, $\nabla_{12}$ | Diferencia regular $1-B$ y estacional $1-B^{12}$ | @sec-marco-estacionariedad |
+| $\gamma(k)$, $\rho(k)$, $\alpha(k)$ | Autocovarianza, autocorrelación y autocorrelación parcial al rezago $k$ | @sec-marco-estacionariedad |
+| $\lambda$ | Parámetro de la transformación de Box y Cox | @sec-marco-boxcox |
+| $d$, $D$ | Órdenes de diferenciación regular y estacional | @sec-marco-modelo |
+| $\phi(B)$, $\theta(B)$ | Polinomios autorregresivo y de medias móviles regulares | @sec-marco-modelo |
+| $\Phi(B^{12})$, $\Theta(B^{12})$ | Polinomios autorregresivo y de medias móviles estacionales | @sec-marco-modelo |
+| $a_t$, $\sigma_a^2$ | Innovación de ruido blanco y su varianza | @sec-marco-modelo |
+| $\eta_t$ | Error de la regresión, que sigue un proceso ARIMA | @sec-marco-modelo |
+| $\mathbf x_t$, $\boldsymbol\beta$ | Vector de regresoras y sus coeficientes | @sec-marco-modelo |
+| $C_t$, $R_t$ | Rampas de caída y de rebote de los alivios | @sec-marco-intervencion |
+| $D_{jt}$ | Indicadora del mes $j=2,\dots,12$, con enero como referencia | @sec-marco-intervencion |
+| $\bar x_{t-6}$ | Promedio de la tasa de interés en $t-6$, $t-7$ y $t-8$ | @sec-marco-intervencion |
+| $Q_m$ | Estadístico de Ljung y Box hasta el rezago $m$ | @sec-marco-diagnostico |
+| $\psi_j$ | Pesos de la representación de medias móviles infinita | @sec-marco-pronostico |
+| $\widehat y_{t+h\mid t}$ | Pronóstico hecho en el origen $t$ para $h$ meses adelante | @sec-marco-pronostico |
+| $h$ | Horizonte de pronóstico, de 1 a 6 meses | @sec-marco-pronostico |
+| $\mathcal O$, $n$ | Conjunto de orígenes de la validación y su tamaño ($n=25$) | @sec-marco-evaluacion |
+| $e_{t,h}$ | Error de pronóstico $y_{t+h}-\widehat y_{t+h\mid t}$ | @sec-marco-evaluacion |
+| $s_t$ | Escalador del MASE calculado con el entrenamiento del origen $t$ | @sec-marco-evaluacion |
+| $LI_{t,h}$, $LS_{t,h}$ | Límites inferior y superior del intervalo de predicción | @sec-marco-evaluacion |
+| $d_{t,h}$, $\bar d_h$ | Diferencia de pérdidas cuadráticas y su promedio | @sec-marco-dm |
+
+: Notación usada en el documento. {#tbl-notacion}
+
+## Estacionariedad y diferenciación {#sec-marco-estacionariedad}
+
+Un proceso $\{z_t\}$ es débilmente estacionario si su media es constante y su autocovarianza $\gamma(k)=\operatorname{Cov}(z_t,z_{t+k})$ depende solo del rezago $k$ [@brockwell2016, sección 1.4]. La autocorrelación es $\rho(k)=\gamma(k)/\gamma(0)$ y la autocorrelación parcial $\alpha(k)$ es la correlación entre $z_t$ y $z_{t+k}$ después de quitar la parte explicada linealmente por las observaciones intermedias [@brockwell2016, sección 3.2.3]. Sus versiones muestrales, la ACF y la PACF, se usan para identificar el modelo, con la banda $\pm 1{,}96/\sqrt{n}$ como referencia bajo la hipótesis de ruido blanco.
+
+La diferencia regular es $\nabla y_t=(1-B)y_t$ y la estacional es $\nabla_{12}y_t=(1-B^{12})y_t$. Como $1-B^{12}=(1-B)(1+B+\dots+B^{11})$, la diferencia estacional ya contiene un factor regular, y aplicar las dos cuando sobra una produce sobrediferenciación: la varianza sube y aparece una autocorrelación negativa fuerte en el primer rezago [@hyndman2021, sección 9.1].
+
+La prueba de Dickey y Fuller aumentada estima, por mínimos cuadrados,
+$$
+\nabla z_t=\mu+\delta t+\pi z_{t-1}+\sum_{j=1}^{k}\varphi_j\nabla z_{t-j}+\varepsilon_t ,
+$$
+y contrasta $H_0:\pi=0$ (raíz unitaria) frente a $H_1:\pi<0$ [@dickeyfuller1979; @saiddickey1984]. El término $\delta t$ se incluye cuando la serie tiene tendencia y se omite en las diferencias. Los $k$ rezagos se eligen por AIC hasta 12 para que $\varepsilon_t$ quede sin autocorrelación. El estadístico no sigue una distribución $t$ y se compara con los valores críticos de Dickey y Fuller. La prueba KPSS parte de $z_t=\xi t+r_t+\varepsilon_t$, con $r_t=r_{t-1}+u_t$, y contrasta $H_0:\sigma_u^2=0$ (estacionariedad alrededor de una tendencia, o de una media si $\xi=0$) [@kpss1992]. Como las dos pruebas tienen hipótesis nulas opuestas, se usan juntas. Ambas pierden potencia con quiebres como el de 2020.
+
+Para la parte estacional se usan la fuerza estacional de una descomposición STL y las pruebas de Osborn, Chui, Smith y Birchenhall (OCSB), con hipótesis nula de raíz unitaria estacional, y de Canova y Hansen, con hipótesis nula de estacionalidad estable [@osborn1988; @canovahansen1995], tal como las aplica la función `nsdiffs` [@hyndmankhandakar2008].
+
+## Transformación de Box y Cox {#sec-marco-boxcox}
+
+Para $y_t>0$, la transformación es $w_t=(y_t^{\lambda}-1)/\lambda$ si $\lambda\neq0$ y $w_t=\log y_t$ si $\lambda=0$ [@boxcox1964]. Su propósito es estabilizar la varianza cuando la dispersión crece con el nivel. El método de Guerrero elige el $\lambda$ que hace más constante el coeficiente de variación entre subseries anuales [@guerrero1993; @hyndman2021, sección 3.1]. El $\lambda$ forma parte del método de pronóstico, así que se estima solo con el entrenamiento.
+
+## Regresión con errores ARIMA {#sec-marco-modelo}
+
+El modelo general es
+$$
+y_t=\boldsymbol\beta^{\top}\mathbf x_t+\eta_t,\qquad
+\phi(B)\,\Phi(B^{12})\,\nabla^{d}\nabla_{12}^{D}\,\eta_t=\theta(B)\,\Theta(B^{12})\,a_t ,
+$$
+con $a_t$ ruido blanco de media cero y varianza $\sigma_a^2$ [@hyndman2021, sección 10.2; @boxjenkins2015, sección 9.1]. Cuando $\mathbf x_t$ es vacío se obtiene el SARIMA$(p,d,q)(P,D,Q)_{12}$. Con $d=1$ el modelo equivale a la regresión de $\nabla y_t$ sobre $\nabla\mathbf x_t$ con errores ARMA, de modo que una regresora que crece en niveles representa un cambio sostenido en las diferencias.
+
+La parte ARMA de $\nabla^d\nabla_{12}^D\eta_t$ es causal si todas las raíces de $\phi(z)\Phi(z^{12})$ están fuera del círculo unitario, e invertible si lo están las de $\theta(z)\Theta(z^{12})$ [@brockwell2016, sección 3.1]. Las dos condiciones se verifican con las raíces estimadas de cada candidato.
+
+Los parámetros se estiman por máxima verosimilitud gaussiana, que supone $a_t$ normal e independiente; los errores estándar salen de la inversa de la matriz de información observada [@boxjenkins2015, capítulo 7]. Entre candidatos se comparan
+$$
+\mathrm{AICc}=-2\log L+2k+\frac{2k(k+1)}{T_e-k-1},\qquad
+\mathrm{BIC}=-2\log L+k\log T_e ,
+$$
+donde $k$ es el número de parámetros y $T_e$ el tamaño efectivo de la muestra [@hurvichtsai1989; @hyndman2021, sección 9.6]. Los dos criterios solo son comparables entre modelos con los mismos $d$ y $D$ y la misma muestra, porque la verosimilitud se calcula sobre la serie diferenciada.
+
+## Intervenciones y efectos mensuales {#sec-marco-intervencion}
+
+Una intervención se representa con una regresora determinística [@boxtiao1975; @hyndman2021, sección 7.4]. Un pulso vale uno en un mes; un escalón vale uno desde una fecha; una rampa crece en uno cada mes durante un tramo y después queda constante. Las rampas usadas son
+$$
+C_t=\begin{cases}0,& t<\text{mar-2020}\\ k,& t=\text{mes }k\text{ desde mar-2020},\ k=1,\dots,5\\ 5,& t>\text{jul-2020}\end{cases}
+\qquad
+R_t=\begin{cases}0,& t<\text{ago-2020}\\ k,& t=\text{mes }k\text{ desde ago-2020},\ k=1,2,3\\ 3,& t>\text{oct-2020.}\end{cases}
+$$
+Con $d=1$, el coeficiente de cada rampa es el cambio mensual de la mora durante su tramo.
+
+La estacionalidad fija se representa con once indicadoras $D_{jt}$, iguales a uno en el mes $j$, con enero como referencia; cada coeficiente es la diferencia media del mes $j$ frente a enero. A diferencia de un término AR estacional, que deja que el patrón cambie de un año a otro, las indicadoras suponen un patrón constante. La hipótesis $H_0:\gamma_2=\dots=\gamma_{12}=0$ se contrasta con el estadístico de Wald
+$$
+W=\widehat{\boldsymbol\gamma}^{\top}\,\widehat{\operatorname{Var}}(\widehat{\boldsymbol\gamma})^{-1}\,\widehat{\boldsymbol\gamma},
+$$
+que bajo $H_0$ y los supuestos de la estimación por máxima verosimilitud sigue aproximadamente una $\chi^2_{11}$; $W/11$ se compara también con una $F_{11,\,T_e-k}$ [@hyndman2021, sección 7.4].
+
+La tasa de interés entra como $\bar x_{t-6}=(x_{t-6}+x_{t-7}+x_{t-8})/3$. Con un rezago mínimo de seis meses, los pronósticos hasta seis meses usan solo tasas ya observadas. El rezago se elige con la correlación cruzada entre las dos series después de filtrar ambas con el modelo ARIMA de la tasa (preblanqueo), que evita las correlaciones espurias entre series persistentes [@cryerchan2008, secciones 11.3 y 11.4].
+
+## Diagnóstico de residuos {#sec-marco-diagnostico}
+
+Si el modelo es adecuado, los residuos $\widehat a_t$ se comportan como ruido blanco. La prueba de Ljung y Box usa
+$$
+Q_m=T_e(T_e+2)\sum_{k=1}^{m}\frac{\widehat\rho_a(k)^2}{T_e-k},
+$$
+que bajo $H_0$ (sin autocorrelación hasta el rezago $m$) sigue aproximadamente una $\chi^2$ con $m-p-q-P-Q$ grados de libertad [@ljungbox1978; @boxjenkins2015, sección 8.2.2]. Se reporta en $m=12$, 24 y 36. La normalidad, que exige el intervalo gaussiano, se contrasta con Jarque y Bera, a partir de la asimetría y la curtosis, y con Shapiro y Wilk [@jarquebera1987; @shapirowilk1965]. Un residuo estandarizado mayor que tres en valor absoluto se trata como atípico. El sobreajuste agrega un término a la vez y verifica que no sea significativo ni mejore el AICc [@boxjenkins2015, sección 8.1].
+
+## Pronóstico e intervalos {#sec-marco-pronostico}
+
+Si la parte ARIMA se escribe como $\eta_t=\sum_{j\ge0}\psi_j a_{t-j}$, con $\psi_0=1$, el predictor de mínimo error cuadrático medio en el origen $t$, dadas las regresoras futuras, es $\widehat y_{t+h\mid t}=\boldsymbol\beta^{\top}\mathbf x_{t+h}+E(\eta_{t+h}\mid \eta_t,\eta_{t-1},\dots)$, y su error es
+$$
+y_{t+h}-\widehat y_{t+h\mid t}=\sum_{j=0}^{h-1}\psi_j\,a_{t+h-j},\qquad
+\operatorname{Var}=\sigma_a^2\sum_{j=0}^{h-1}\psi_j^2
+$$
+[@boxjenkins2015, secciones 5.1 y 5.2]. Con $d=1$ los $\psi_j$ no se anulan y la varianza crece con el horizonte. Si además $a_t$ es normal, el intervalo gaussiano de nivel $1-\alpha$ es $\widehat y_{t+h\mid t}\pm z_{1-\alpha/2}\,\widehat\sigma_a\big(\sum_{j<h}\widehat\psi_j^2\big)^{1/2}$ [@hyndman2021, sección 9.8]. Ese intervalo supone residuos normales, independientes y homocedásticos, y no incorpora la incertidumbre de estimar los parámetros ni la de las regresoras.
+
+El bootstrap de residuos relaja la normalidad. Simula trayectorias futuras con innovaciones remuestreadas de los residuos centrados y toma sus cuantiles como límites [@hyndman2021, sección 5.5]. Sigue suponiendo residuos independientes e idénticamente distribuidos, y también condiciona a los parámetros estimados.
+
+## Evaluación fuera de muestra {#sec-marco-evaluacion}
+
+En la validación de origen móvil se fija un origen $t\in\mathcal O$, se estima el modelo con los datos hasta $t$, se pronostica a $h=1,\dots,6$ y se avanza un mes [@hyndman2021, sección 5.10]. Con el error $e_{t,h}=y_{t+h}-\widehat y_{t+h\mid t}$,
+$$
+\mathrm{RMSE}_h=\Big(\frac1n\sum_{t\in\mathcal O}e_{t,h}^2\Big)^{1/2},\qquad
+\mathrm{MASE}_h=\frac1n\sum_{t\in\mathcal O}\frac{|e_{t,h}|}{s_t},\qquad
+s_t=\frac{1}{t-12}\sum_{j=13}^{t}|y_j-y_{j-12}| ,
+$$
+donde $s_t$ es el error absoluto medio del naive estacional dentro del entrenamiento del origen $t$ [@hyndmankoehler2006; @hyndman2021, sección 5.8]. El escalador usa solo datos disponibles en el origen y es común a todos los métodos, de modo que el MASE no favorece a ninguno. Un MASE menor que uno indica errores menores que el naive estacional dentro de muestra.
+
+La cobertura empírica del intervalo de nivel nominal $c$ es
+$$
+\widehat c_h=\frac1n\sum_{t\in\mathcal O}\mathbb 1\{LI_{t,h}\le y_{t+h}\le LS_{t,h}\}.
+$$
+Si los 25 indicadores fueran independientes, $\widehat c_h$ tendría error estándar $\sqrt{c(1-c)/n}$, y la banda $c\pm1{,}96\sqrt{c(1-c)/n}$ indica qué coberturas son compatibles con el nivel nominal: de 64,3 % a 95,7 % para $c=0{,}80$ y de 86,5 % a 100 % para $c=0{,}95$. Como los pronósticos de varios pasos se solapan, la banda es aproximada.
+
+## Prueba de Diebold y Mariano {#sec-marco-dm}
+
+Para dos métodos $A$ y $B$ evaluados en los mismos orígenes y el mismo horizonte, con pérdida cuadrática, la diferencia de pérdidas es $d_{t,h}=e_{A,t,h}^2-e_{B,t,h}^2$ y su promedio $\bar d_h$ [@dieboldmariano1995]. Con el modelo como método $A$, la prueba unilateral contrasta
+$$
+H_0:\ E(d_{t,h})\ge0\qquad\text{frente a}\qquad H_1:\ E(d_{t,h})<0 .
+$$
+Los pronósticos a $h$ pasos desde orígenes consecutivos comparten $h-1$ meses, así que $d_{t,h}$ puede tener autocorrelación hasta el rezago $h-1$. La varianza de $\bar d_h$ se estima con las autocovarianzas muestrales hasta ese rezago, y el estadístico $\mathrm{DM}_h=\bar d_h/\widehat{\operatorname{Var}}(\bar d_h)^{1/2}$ se corrige para muestras pequeñas,
+$$
+\mathrm{DM}^{*}_h=\Big(\frac{n+1-2h+h(h-1)/n}{n}\Big)^{1/2}\mathrm{DM}_h ,
+$$
+y se compara con una $t$ de Student con $n-1$ grados de libertad [@harvey1997]. La prueba supone que $d_{t,h}$ es estacionaria en covarianza y que los modelos comparados no están anidados. Si un referente fuera un caso particular del modelo, la prueba adecuada sería la de Clark y West [@clarkwest2007]; el naive, el naive estacional y ETS no son casos particulares de la regresión con errores ARIMA, así que la prueba original aplica. Con 25 pares la potencia es baja: no rechazar $H_0$ indica que la diferencia no se distingue del ruido muestral, no que los métodos sean iguales.
+
+Como se hacen 18 contrastes, seis horizontes frente a tres referentes, los valores $p$ se ajustan con el procedimiento de Holm, que controla la probabilidad de rechazar al menos una hipótesis nula verdadera aunque las pruebas estén relacionadas [@holm1979]. Se ordenan los valores $p$ de menor a mayor y se rechaza la hipótesis $i$ mientras $p_{(i)}\le\alpha/(m-i+1)$, con $m=18$.
+
+
+# Revisión de literatura {#sec-literatura}
+
+## Estrategia de búsqueda y selección
+
+La revisión reúne estudios sobre el pronóstico de la mora crediticia y otros indicadores agregados de riesgo de crédito, con énfasis en cartera de consumo y pronósticos mensuales. La búsqueda abarcó publicaciones en español e inglés entre 2000 y el 24 de noviembre de 2026, priorizando Colombia, América Latina, bancos centrales y revistas de pronóstico.
+
+Las cadenas combinaron términos de la variable, métodos de pronóstico y frecuencia o validación. Se utilizaron AND entre grupos y OR entre términos equivalentes. El 24 de noviembre de 2026 se consultaron las cadenas C1 y C2 en un buscador web y C3 y C4 mediante búsquedas restringidas a IDEAS/RePEc y SciELO Chile. También se buscaron artículos por autor y título.
+
+**C1, en inglés:**
+
+`("non-performing loans" OR "credit delinquency" OR "loan default rate") AND (forecast* OR ARIMA OR SARIMA OR "exponential smoothing") AND (monthly OR "out-of-sample")`
+
+**C2, en español:**
+
+`("cartera vencida" OR "mora crediticia" OR "morosidad bancaria") AND (pronóstico OR predicción OR ARIMA OR SARIMA OR VAR) AND ("fuera de muestra" OR mensual OR trimestral)`
+
+**C3, en IDEAS/RePEc:**
+
+`site:ideas.repec.org ("non-performing loans" OR "credit delinquency") AND (forecast OR ARIMA) AND ("out-of-sample" OR quarterly OR monthly)`
+
+**C4, en SciELO Chile:**
+
+`site:scielo.cl ("cartera vencida" OR "mora crediticia") AND (pronóstico OR proyección) AND (mensual OR "fuera de muestra")`
+
+Se incluyeron estudios con texto completo, medida agregada de mora o deterioro crediticio, metodología explícita y resultados cuantitativos fuera de muestra. Se excluyeron trabajos de clasificación individual, análisis descriptivos, errores exclusivamente de ajuste y escenarios sin contraste con observaciones. La comparación principal reúne nueve estudios: cuatro artículos de revista, cuatro documentos institucionales y una tesis de maestría. Cinco antecedentes explicativos y de estrés se presentan aparte.
+
+## Evidencia predictiva en Colombia y América Latina
+
+Hincapié Clavijo y Ramírez-Cañaveral estudian el índice de cartera vencida de consumo en Colombia mediante VAR, VARX y VECM. Utilizan 109 observaciones mensuales entre enero de 2017 y enero de 2026, con tasa de colocación, desempleo y actividad económica. La tabla 12 y la figura 6 presentan doce pronósticos de un mes del VECM en niveles. El VARX se evalúa en primeras diferencias, por lo que sus errores no son directamente comparables. Aunque se proyectan seis meses adicionales, no se reportan errores para esa anticipación. Es el antecedente más cercano a la serie de este trabajo, pero no compara con el naive ni con ETS [@hincapie2026].
+
+Sagner analiza el influjo de cartera vencida chileno, normalizado por colocaciones y ajustado por castigos. La evaluación mensual fuera de muestra compara especificaciones econométricas y una caminata aleatoria mediante pérdida cuadrática y Diebold–Mariano. En consumo, el referente sencillo tiende a ofrecer menor pérdida hasta seis meses. El diferencial de pérdida entre la especificación (3) y la caminata aleatoria es 0,247 a tres meses, significativo al 5 %, y 0,023 a seis meses, no significativo. El indicador chileno mide un flujo, no el mismo saldo vencido del presente trabajo [@sagner2012].
+
+Greenidge y Grosvenor comparan ARIMA, ARDL y combinaciones de pronósticos del NPL agregado de Barbados. En la prueba de 2007-T1 a 2008-T4, el ARDL registra RMSE 0,980 y MAE 0,823; la combinación obtiene RMSE 0,206. La reducción reportada depende de la construcción de covariables y pesos de combinación [@greenidge2009].
+
+## Modelos univariados y multivariados en otros países
+
+Crook y Banasik estudian el volumen agregado de crédito de consumo moroso estadounidense mediante regresión y ARIMA. En cuatro trimestres reservados, de 2008-T2 a 2009-T1, el RMSE del ARIMA es 5.137 y el de la regresión 5.244, frente a errores de ajuste de 562 y 268, respectivamente. El mejor ajuste de la regresión no implica mejor pronóstico. Los errores corresponden al volumen real de deuda vencida, en millones de dólares, no al porcentaje de mora [@crook2012].
+
+Bofondi y Ropele modelan la entrada de nuevos créditos problemáticos de hogares y empresas italianos. En pronósticos secuenciales de uno a ocho trimestres, el modelo con desempleo, PIB, tasa nominal rezagada y precios de vivienda obtiene el menor RMSFE para hogares. La figura reporta aproximadamente 0,09 a un trimestre y 0,125 a ocho. Son lecturas gráficas, no cifras tabuladas, y los errores también intervienen en la selección de especificación [@bofondi2011].
+
+Smith compara BVAR y variantes frente a AR(1) para el NPL agregado neozelandés. En la evaluación 2016-T1 a 2023-T4, el cociente RMSE del referente sobre el BVAR es 0,9040, 0,9482, 1,1154 y 1,1077 para uno a cuatro trimestres. El BVAR supera al referente en los dos horizontes mayores, con significancia de Clark–West al 5 % y 10 %, respectivamente. El resultado ilustra que el desempeño relativo puede cambiar con el horizonte [@smith2024].
+
+Vouldis y Louzis estudian nueve bancos griegos entre 2003-T1 y 2009-T3 y diferencian carteras de consumo, comercial e hipotecaria. En consumo, la tabla 6 presenta, para ventana recursiva, MSE relativo de 0,38 y MAE relativo de 0,59 con producción industrial, y 0,48 y 0,60 con ventas de supermercados. Son cocientes frente al referente, no errores en puntos porcentuales. La evaluación se centra en un trimestre adelante y agrega pronósticos bancarios [@vouldis2018].
+
+## Estacionalidad e incertidumbre predictiva
+
+Akhmetova, Shayakhmetova y Abdurakhmanov ajustan un SARIMA(0,1,2)(0,1,1) con periodicidad de doce meses a la mora empresarial de un banco de Kazajistán. La serie contiene 54 observaciones mensuales, de enero de 2021 a junio de 2025. El MAPE de 7,6 % y el $R^2$ de 0,49 corresponden a cinco meses de prueba en conjunto. La figura presenta intervalos al 95 %, pero no se informa su cobertura empírica [@akhmetova2026].
+
+Ayvazyan y Yehoue comparan el indicador de vulnerabilidad sistémica con la brecha crédito/PIB en el pronóstico del NPL estadounidense. En el anexo III, las mejores especificaciones bayesianas registran RMSE 0,7 y 1,2, respectivamente, con contraste Diebold–Mariano $p=0,02$. Aunque se plantean especificaciones a seis trimestres, el cálculo de errores se describe como evaluación iterativa a un paso con ventana fija de veinte trimestres. Por ello, los errores no se interpretan como errores a seis trimestres [@ayvazyan2025].
+
+## Antecedentes explicativos y de estrés
+
+Los siguientes trabajos ayudan a entender la dinámica de la mora, pero no comparan errores de pronóstico fuera de muestra. Por ello no se contabilizan dentro de los nueve estudios predictivos.
+
+| Fuente | Enfoque y aporte | Limitación para la pregunta predictiva |
+|---|---|---|
+| Gamba-Santamaría, Melo-Velandia y Orozco-Vanegas (2021) | Cosechas de consumo; capacidad de pago y riesgo de originación. | No compara precisión fuera de muestra. |
+| Galvis-Ciro, de Moraes y García-Lopera (2023) | Panel dinámico; relación de tasas rezagadas con mora de consumo. | Coeficiente explicativo, no mejora predictiva demostrada. |
+| Gutiérrez-Rueda y Vásquez-Escobar (2008) | Cointegración y sensibilidad a choques macroeconómicos. | Escenarios simulados. |
+| Cabrera-Rodríguez, Gutiérrez-Rueda y Mendoza-Gutiérrez (2012) | Pruebas de resistencia bancaria. | Escenarios de estrés, no comparación de errores. |
+| Benavides-Franco et al. (2023) | VARX e impulso-respuesta ante la pandemia. | Respuestas dinámicas, no errores de pronóstico. |
+
+Estos antecedentes orientan la interpretación de la composición de la cartera, los determinantes macroeconómicos y las perturbaciones extraordinarias [@gamba2021; @galvis2023; @gutierrez2008; @cabrera2012; @benavides2023].
+
+Otros trabajos del dominio ilustran la diferencia entre pronosticar y explicar. Alfaro, Calvo y Oda estudian el gasto en provisiones en Chile, una variable distinta del ICV. Kufo, Gjeci y Tori reportan errores de ajuste de SARIMA y Abdullah et al. no precisan el horizonte de su partición de prueba. Por estas razones no se incluyen en la tabla principal [@alfaro2008; @tori2024; @abdullah2023].
+
+
+## Tabla comparativa
+
+La @tbl-literatura resume los nueve estudios predictivos. Se conservan las unidades y los horizontes de cada fuente, y cuando un estudio no informa algo se escribe «no reporta».
+
+| Fuente | Datos | Método y referente | Horizonte | Métrica | Resultado reportado |
+|---|---|---|---|---|---|
+| Hincapié Clavijo y Ramírez-Cañaveral (2026) | Colombia; ICV de consumo; mensual, 2017–2026 | VECM y VARX; referente ingenuo no reporta | 1 mes; 12 orígenes, feb. 2025–ene. 2026 | RMSE y MAE | VECM: RMSE 0,0013 y MAE 0,0012 en proporción (tabla 12) |
+| Sagner (2012) | Chile; flujo de cartera vencida de consumo; mensual | Regresión dinámica frente a caminata aleatoria | 3, 6, 12 y 24 meses | Pérdida cuadrática y Diebold–Mariano | Diferencial frente a la caminata aleatoria de 0,247 a 3 meses (significativo al 5 %) y 0,023 a 6 meses (no significativo) |
+| Greenidge y Grosvenor (2009) | Barbados; NPL agregado; trimestral | ARIMA, ARDL y combinación | Ocho trimestres reservados, 2007–2008, en conjunto | RMSE y MAE | ARDL: RMSE 0,980 y MAE 0,823 pp; combinación: RMSE 0,206 pp |
+| Crook y Banasik (2012) | EE. UU.; volumen de crédito de consumo moroso; trimestral | Regresión y ARIMA | Cuatro trimestres reservados, 2008–2009, en conjunto | RMSE | ARIMA 5.137 frente a regresión 5.244, en millones de dólares reales |
+| Bofondi y Ropele (2011) | Italia; entrada de créditos problemáticos de hogares; trimestral | Regresión dinámica con variables macroeconómicas | 1 a 8 trimestres | RMSFE | Cerca de 0,09 pp a un trimestre y 0,125 pp a ocho (lectura de figura) |
+| Smith (2024) | Nueva Zelanda; NPL total; trimestral, evaluación 2016–2023 | BVAR frente a AR(1) | 1 a 4 trimestres | Cociente de RMSE y Clark–West | Referente/BVAR: 0,904; 0,948; 1,115; 1,108; Clark–West significativo a 3 y 4 trimestres |
+| Vouldis y Louzis (2018) | Grecia; nueve bancos, cartera de consumo; trimestral | AR-X y panel dinámico frente a caminata aleatoria | 1 trimestre; 11 evaluaciones | MSE y MAE relativos | MSE relativo 0,38 y MAE relativo 0,59 con producción industrial |
+| Akhmetova et al. (2026) | Kazajistán; mora empresarial de un banco; mensual, 2021–2025 | SARIMA(0,1,2)(0,1,1)$_{12}$; referente no reporta | Cinco meses reservados, en conjunto | MAPE y $R^2$ | MAPE 7,6 % y $R^2=0{,}49$; intervalos al 95 % sin cobertura reportada |
+| Ayvazyan y Yehoue (2025) | EE. UU.; NPL total; trimestral | Promedio bayesiano de modelos con indicador de vulnerabilidad frente a brecha crédito/PIB | 1 trimestre, ventana fija de 20 trimestres | RMSE y Diebold–Mariano | RMSE 0,7 frente a 1,2; Diebold–Mariano $p=0{,}02$ |
+
+: Estudios que pronostican la mora o su dominio y reportan error fuera de muestra. {#tbl-literatura}
+
+Los errores no se comparan directamente entre filas cuando cambian la variable, la unidad, la frecuencia o el horizonte: el volumen de deuda vencida, el flujo de créditos problemáticos y el porcentaje de saldo vencido no son la misma variable.
+
+## Brecha
+
+La literatura revisada coincide en dos puntos. El primero es que un mejor ajuste dentro de muestra no garantiza un mejor pronóstico: en Crook y Banasik la regresión ajusta mejor que el ARIMA y pronostica peor [@crook2012]. El segundo es que el desempeño relativo depende del horizonte y que los referentes sencillos son difíciles de superar: en Sagner la caminata aleatoria tiene menor pérdida a tres meses en consumo y la diferencia deja de ser significativa a seis, y en Smith el BVAR solo supera al AR(1) desde el tercer trimestre [@sagner2012; @smith2024].
+
+Lo que no está resuelto se ve en la tabla. De los nueve estudios, seis usan datos trimestrales y tres mensuales. Solo uno, el de Sagner, evalúa a tres y seis meses en una serie mensual, y lo hace para Chile y sobre un flujo, no sobre el saldo vencido. El único estudio sobre el ICV mensual de consumo colombiano evalúa a un mes, con doce pronósticos y sin referente ingenuo [@hincapie2026]. Ninguno reporta MASE, ninguno reporta la cobertura empírica de sus intervalos, seis no se comparan con un referente sencillo como el naive, la caminata aleatoria o un AR(1), y solo tres contrastan la diferencia de precisión con una prueba formal (dos con Diebold y Mariano y uno con Clark y West).
+
+Este trabajo se ubica en ese vacío. Mantiene la familia de modelos sobre la que hay acuerdo, los ARIMA con regresoras, y concentra el aporte en la evaluación de la serie mensual colombiana a tres y seis meses: MASE con escalador del entrenamiento, comparación con el naive, el naive estacional y ETS, prueba de Diebold y Mariano por horizonte y cobertura empírica de los intervalos.
+
+## Calibración desde la literatura
+
+El RMSE del VECM de Hincapié Clavijo y Ramírez-Cañaveral, 0,0013 a un mes con el ICV como proporción, equivale a 0,13 puntos porcentuales del índice [@hincapie2026]. Es la única referencia de error razonable para la misma serie, y solo a un mes. El RMSE de este trabajo a un mes se compara con ese valor en @sec-validacion. A tres y seis meses no hay referencia publicada para la serie colombiana.
+
+## Elección de los referentes
+
+El enunciado pide un referente de suavizamiento exponencial y el naive estacional o el naive, según corresponda. Como suavizamiento exponencial se usa ETS, con la forma del error, la tendencia y la estacionalidad elegidas por AICc en cada origen [@hyndman2021, sección 8.6]; Holt–Winters aditivo se calcula como comparación descriptiva. En una serie tan persistente como la mora, el naive, que repite el último valor, suele ser más difícil de superar que el naive estacional, que repite el valor de doce meses antes. Una comparación preliminar sobre el histórico oficial, sin tocar el periodo de evaluación, mostró al naive con menor error que el naive estacional a tres y seis meses. Por eso la validación incluye los dos.
+
+
+# Solución del problema {#sec-solucion}
+
+## Datos y validación del índice {#sec-indice}
+
+### Fuentes de información
 
 Se utilizan dos bases de datos abiertas de la Superintendencia Financiera publicadas en datos.gov.co y dos archivos históricos oficiales de calidad de cartera [@sfc_cartera; @sfc_tibc; @sfc_icv].
 
@@ -178,20 +468,20 @@ Se utilizan dos bases de datos abiertas de la Superintendencia Financiera public
 | Calidad de cartera, histórico | `icv_historia.xlsx` | Mensual hasta diciembre de 2023 | Validación del índice construido. |
 | Calidad de cartera incluido castigos | `icv_cas_historia.xlsx` | Mensual hasta diciembre de 2023 | Análisis de diciembre con y sin castigos. |
 
-## 3.2 Definición del índice
+### Definición del índice
 
 Para cada mes se calcula:
 
-\[
+$$
 mora_t =
 \frac{saldo_t-saldo\ vigente_t}{saldo_t}\times 100.
-\]
+$$
 
 La construcción utiliza los ocho productos de consumo identificados por los códigos UNICAP 1 a 6, 29 y 30. Se conserva únicamente el renglón 5, que corresponde al total de cada producto. Los demás renglones desagregan esos totales y sumarlos produciría doble conteo. Los saldos y los saldos vigentes se agregan entre productos y entidades; por tanto, cada producto pesa según el saldo que representa.
 
 La base registra entre 41 y 47 entidades por mes. La muestra construida contiene **`r n_meses` observaciones**, desde **`r format(fecha_inicio, "%Y-%m")`** hasta **`r format(fecha_fin, "%Y-%m")`**. El índice se ubicó entre **`r formato(mora_min)` %** (`r format(fecha_min, "%Y-%m")`) y **`r formato(mora_max)` %** (`r format(fecha_max, "%Y-%m")`). El último dato utilizado en la fecha de corte del proyecto es **`r formato(mora_ultima)` %**.
 
-## 3.3 Validación frente al indicador oficial
+### Validación frente al indicador oficial
 
 Antes de modelar, se compara el índice construido con el indicador oficial de calidad de cartera de consumo. La comparación cubre **`r n_validacion_icv` meses**, entre enero de 2015 y diciembre de 2023, que es el tramo para el cual se dispone del histórico oficial utilizado.
 
@@ -219,7 +509,9 @@ ggplot2::ggplot(validacion_icv, ggplot2::aes(x = fecha)) +
   ggplot2::theme(legend.position = "bottom")
 ```
 
-## 3.4 Comportamiento histórico y perturbación de la pandemia
+## Caracterización de la serie {#sec-caracterizacion}
+
+### Comportamiento histórico y perturbación de la pandemia
 
 El índice se movió entre 3,06 % y 8,43 %. El mínimo se observó en julio de 2020, durante la vigencia de los alivios crediticios. Entre febrero y julio de 2020, la mora pasó de 4,92 % a 3,06 %. Posteriormente, con el vencimiento de los periodos de gracia y la aparición de cartera atrasada, aumentó hasta 6,58 % en enero de 2021. Cerró ese año en 4,44 %. El máximo de la muestra se registró en noviembre de 2023, con 8,43 %.
 
@@ -253,7 +545,7 @@ ggplot2::ggplot(serie, ggplot2::aes(fecha, mora_pct)) +
   ggplot2::theme_minimal(base_size = 10)
 ```
 
-## 3.5 Estacionalidad y efecto de diciembre
+### Estacionalidad y efecto de diciembre
 
 Para caracterizar el patrón mensual se resta de la serie una tendencia calculada mediante media móvil centrada 2×12 y se promedian las desviaciones por mes, excluyendo 2020 y 2021. La fuerza estacional calculada para 2015–2019 es 0,75, en una escala en la que valores cercanos a uno indican que la variación estacional explica una proporción importante de la variabilidad de la serie.
 
@@ -279,282 +571,15 @@ ggplot2::ggplot(
   ggplot2::theme_minimal(base_size = 10)
 ```
 
-## 3.6 Relación exploratoria con la tasa de interés
+### Relación exploratoria con la tasa de interés
 
 La tasa de interés aumenta antes del máximo de mora observado en 2023. En una comparación exploratoria de cambios mensuales, excluyendo 2020 y 2021, la correlación más alta entre cambios de la tasa y cambios de la mora se obtiene con un rezago de nueve meses (0,60). Este cálculo utiliza toda la serie y, por tanto, no se utiliza para seleccionar el rezago final: sirve únicamente como descripción inicial.
 
 La selección formal se realiza después, con la muestra de entrenamiento y mediante correlación cruzada preblanqueada. La tasa entra al modelo con un rezago mínimo de seis meses, de manera que los pronósticos de hasta seis meses no requieran proyectar la tasa futura.
 
-# 4. Fundamentos teóricos y metodología
 
-Esta sección reúne los conceptos necesarios para interpretar la especificación y la evaluación. Se presentan las herramientas que efectivamente se emplearon, sin desarrollar demostraciones que no intervienen en las decisiones del análisis.
 
-## 4.1 Notación
-
-| Símbolo | Significado |
-|---|---|
-| \(y_t\) | Índice de mora de consumo en el mes \(t\), en porcentaje. |
-| \(B\) | Operador de rezago: \(By_t=y_{t-1}\). |
-| \(\nabla=1-B\) | Diferencia regular. |
-| \(\nabla^{12}=1-B^{12}\) | Diferencia estacional anual. |
-| \(a_t\) | Innovación de ruido blanco, con media cero y varianza \(\sigma_a^2\). |
-| \(\eta_t\) | Error de la regresión, que sigue un proceso ARIMA. |
-| \(C_t,R_t\) | Rampas de caída y rebote asociadas a los alivios. |
-| \(\bar{x}_{t-6}\) | Promedio de la tasa en \(t-6,t-7,t-8\). |
-| \(D_{jt}\) | Indicador del mes \(j\), con enero como referencia. |
-| \(Q_m\) | Estadístico de Ljung–Box hasta el rezago \(m\). |
-
-## 4.2 Estacionariedad, autocorrelación y diferenciación
-
-Un proceso es débilmente estacionario cuando su media es constante y su autocovarianza depende del rezago, no del tiempo calendario. La función de autocorrelación (ACF) describe la dependencia lineal entre observaciones separadas por distintos rezagos; la función de autocorrelación parcial (PACF) mide la relación de cada rezago después de controlar los intermedios [@brockwell2016].
-
-La diferencia regular es:
-
-\[
-\nabla y_t=(1-B)y_t=y_t-y_{t-1}.
-\]
-
-La diferencia estacional anual es:
-
-\[
-\nabla^{12}y_t=(1-B^{12})y_t=y_t-y_{t-12}.
-\]
-
-Como \(1-B^{12}=(1-B)(1+B+\cdots+B^{11})\), la diferencia estacional contiene un factor regular. Aplicar ambas diferencias sin necesidad puede inducir sobrediferenciación. La decisión se apoya en varianzas, ACF/PACF y pruebas formales.
-
-La prueba ADF contrasta como hipótesis nula la presencia de raíz unitaria [@dickeyfuller1979; @saiddickey1984]. La prueba KPSS parte de la hipótesis nula de estacionariedad [@kpss1992]. Su uso conjunto permite evaluar la coherencia de la evidencia, teniendo en cuenta que ambas pruebas pueden tener poca potencia en muestras pequeñas o con quiebres.
-
-Para la estacionalidad se utiliza `nsdiffs` del paquete `forecast`. La fuerza estacional resume la importancia del patrón, mientras que OCSB y Canova–Hansen evalúan la necesidad de una diferencia estacional asociada a una raíz unitaria o a inestabilidad del patrón [@osborn1988; @canovahansen1995; @hyndman2021; @hyndmankhandakar2008].
-
-## 4.3 Transformación de Box–Cox
-
-La transformación Box–Cox se define, para \(y_t>0\), como:
-
-\[
-w_t =
-\begin{cases}
-(y_t^\lambda-1)/\lambda, & \lambda\ne 0,\\
-\log(y_t), & \lambda=0.
-\end{cases}
-\]
-
-Su objetivo es estabilizar la varianza cuando la dispersión aumenta con el nivel [@boxcox1964]. El método de Guerrero selecciona \(\lambda\) comparando la variabilidad de subseries estacionales [@guerrero1993]. La estimación se realiza únicamente con el entrenamiento para evitar utilizar información del periodo de evaluación.
-
-## 4.4 Modelos SARIMA y regresión con errores ARIMA
-
-Un modelo SARIMA mensual se representa como:
-
-\[
-\phi(B)\Phi(B^{12})(1-B)^d(1-B^{12})^D y_t
-=
-\theta(B)\Theta(B^{12})a_t,
-\]
-
-donde \(p,d,q\) describen la parte regular y \(P,D,Q\) la parte estacional, con periodo 12 [@boxjenkins2015; @hyndman2021]. Las raíces de los polinomios autorregresivos deben estar fuera del círculo unitario para asegurar causalidad y estacionariedad; las raíces de los polinomios de medias móviles deben cumplir la condición de invertibilidad [@brockwell2016].
-
-Cuando se incorporan regresoras, el modelo se escribe como una regresión cuyos errores siguen un ARIMA:
-
-\[
-y_t=\sum_i\beta_i x_{it}+\eta_t.
-\]
-
-Los coeficientes se estiman conjuntamente con los parámetros de la estructura temporal. En este proyecto la regresión incluye variables de intervención, indicadores mensuales y la tasa rezagada.
-
-## 4.5 Intervenciones y estacionalidad fija
-
-Un pulso representa un efecto concentrado en un mes; un escalón representa un cambio persistente desde una fecha; una rampa crece durante un número definido de meses y luego permanece constante. Con una diferencia regular, una rampa en niveles equivale a un cambio sostenido en las diferencias. Este tipo de especificación permite representar una caída y un rebote que no ocurren con intensidad constante [@boxtiao1975].
-
-La estacionalidad también puede modelarse mediante once variables indicadoras, dejando enero como categoría de referencia. Cada coeficiente representa la diferencia del mes correspondiente respecto de enero. A diferencia de un término autorregresivo estacional, las indicadoras representan un patrón mensual fijo.
-
-## 4.6 Estimación, selección y diagnóstico
-
-Los parámetros se estiman por máxima verosimilitud. Para comparar modelos con la misma muestra y diferenciación se utilizan AICc y BIC. El AICc incorpora una corrección por tamaño muestral y el BIC penaliza con mayor fuerza la cantidad de parámetros [@hurvichtsai1989; @hyndmankhandakar2008].
-
-El diagnóstico considera:
-
-- **Ljung–Box:** contrasta ausencia de autocorrelación residual hasta un rezago especificado [@ljungbox1978].
-- **Jarque–Bera y Shapiro–Wilk:** examinan compatibilidad con normalidad [@jarquebera1987; @shapirowilk1965].
-- **Raíces:** verifican estacionariedad e invertibilidad.
-- **Residuos estandarizados:** permiten identificar observaciones extremas y patrones temporales.
-
-La normalidad resulta especialmente relevante para la interpretación de intervalos gaussianos. La ausencia de autocorrelación es necesaria para considerar que la estructura temporal fue capturada adecuadamente.
-
-## 4.7 Evaluación fuera de muestra
-
-Para cada origen \(t\) y horizonte \(h\), el error es:
-
-\[
-e_{t,h}=y_{t+h}-\widehat{y}_{t+h\mid t}.
-\]
-
-El RMSE se define como:
-
-\[
-RMSE_h=\sqrt{\frac{1}{n}\sum_{t\in O}e_{t,h}^2}.
-\]
-
-El MASE utiliza un escalador estacional calculado únicamente con el entrenamiento disponible en cada origen:
-
-\[
-s_t=\frac{1}{n_t-12}\sum_{j=a_t+12}^{t}|y_j-y_{j-12}|,
-\qquad
-MASE_h=\frac{1}{|O|}\sum_{t\in O}\frac{|e_{t,h}|}{s_t}.
-\]
-
-El RMSE se expresa en puntos porcentuales; el MASE es adimensional. El mismo escalador se utiliza para los modelos comparados en cada origen, evitando que la normalización favorezca a un referente.
-
-## 4.8 Diebold–Mariano y ajuste de Holm
-
-La prueba de Diebold–Mariano compara la pérdida de dos modelos sobre errores emparejados, calculados para los mismos orígenes y fechas objetivo [@dieboldmariano1995]. Con pérdida cuadrática, la diferencia por origen es:
-
-\[
-d_{t,h}=e_{A,t,h}^{2}-e_{B,t,h}^{2}.
-\]
-
-Se toma el ARIMA como método \(A\). La hipótesis alternativa unilateral es:
-
-\[
-H_0:E(d_{t,h})\geq 0
-\qquad\text{frente a}\qquad
-H_1:E(d_{t,h})<0.
-\]
-
-Un estadístico negativo favorece al ARIMA. Dado que los pronósticos de varios pasos desde orígenes consecutivos se solapan, la varianza de la diferencia de pérdidas se estima mediante ponderaciones de Bartlett hasta el rezago \(h-1\). La función `forecast::dm.test()` incorpora la corrección de Harvey, Leybourne y Newbold para muestras finitas [@harvey1997].
-
-Como se realizan doce contrastes —seis horizontes frente a dos referentes—, los valores \(p\) se ajustan mediante Holm para controlar el error familiar [@holm1979]. El ajuste no elimina la dependencia entre pronósticos, pero reduce el riesgo de conclusiones favorables producidas por múltiples contrastes.
-
-## 4.9 Intervalos y cobertura
-
-El intervalo gaussiano de nivel nominal \(1-\alpha\) se expresa como:
-
-\[
-\widehat{y}_{t+h\mid t}
-\pm z_{1-\alpha/2}\widehat{\sigma}_{t,h}.
-\]
-
-Como alternativa, el bootstrap de residuos remuestrea innovaciones centradas y construye trayectorias futuras simuladas. En el proyecto se generan 5.000 trayectorias por origen, con semilla fija 202604. El procedimiento supone que los residuos pueden remuestrearse independientemente; si persiste autocorrelación residual, el bootstrap puede no reproducir toda la dependencia.
-
-La cobertura empírica es la proporción de observaciones que quedan dentro del intervalo:
-
-\[
-\widehat{c}_h=
-\frac{1}{n}\sum_{t\in O}
-\mathbb{1}\{LI_{t,h}\leq y_{t+h}\leq LS_{t,h}\}.
-\]
-
-La amplitud media es el promedio de \(LS_{t,h}-LI_{t,h}\). Cobertura y amplitud deben interpretarse conjuntamente: una banda muy amplia puede cubrir muchos valores sin ser informativa.
-
-Con 25 orígenes, una banda aproximada de compatibilidad para la cobertura nominal \(c\) es:
-
-\[
-c\pm1.96\sqrt{\frac{c(1-c)}{25}}.
-\]
-
-Esto produce bandas aproximadas de 64,32 % a 95,68 % para el nivel nominal de 80 %, y de 86,46 % a 100 % para el nivel de 95 %. No son pruebas exactas de calibración, pues los pronósticos solapados pueden generar dependencia entre indicadores de cobertura.
-
-# 5. Revisión de literatura
-
-## 5.1 Estrategia de búsqueda y selección
-
-La revisión reúne estudios sobre el pronóstico de la mora crediticia y otros indicadores agregados de riesgo de crédito, con énfasis en cartera de consumo y pronósticos mensuales. La búsqueda abarcó publicaciones en español e inglés entre 2000 y el 24 de noviembre de 2026, priorizando Colombia, América Latina, bancos centrales y revistas de pronóstico.
-
-Las cadenas combinaron términos de la variable, métodos de pronóstico y frecuencia o validación. Se utilizaron AND entre grupos y OR entre términos equivalentes. El 24 de noviembre de 2026 se consultaron las cadenas C1 y C2 en un buscador web y C3 y C4 mediante búsquedas restringidas a IDEAS/RePEc y SciELO Chile. También se buscaron artículos por autor y título.
-
-**C1. Inglés**
-
-`("non-performing loans" OR "credit delinquency" OR "loan default rate") AND (forecast* OR ARIMA OR SARIMA OR "exponential smoothing") AND (monthly OR "out-of-sample")`
-
-**C2. Español**
-
-`("cartera vencida" OR "mora crediticia" OR "morosidad bancaria") AND (pronóstico OR predicción OR ARIMA OR SARIMA OR VAR) AND ("fuera de muestra" OR mensual OR trimestral)`
-
-**C3. IDEAS/RePEc**
-
-`site:ideas.repec.org ("non-performing loans" OR "credit delinquency") AND (forecast OR ARIMA) AND ("out-of-sample" OR quarterly OR monthly)`
-
-**C4. SciELO Chile**
-
-`site:scielo.cl ("cartera vencida" OR "mora crediticia") AND (pronóstico OR proyección) AND (mensual OR "fuera de muestra")`
-
-Se incluyeron estudios con texto completo, medida agregada de mora o deterioro crediticio, metodología explícita y resultados cuantitativos fuera de muestra. Se excluyeron trabajos de clasificación individual, análisis descriptivos, errores exclusivamente de ajuste y escenarios sin contraste con observaciones. La comparación principal reúne nueve estudios: cuatro artículos de revista, cuatro documentos institucionales y una tesis de maestría. Cinco antecedentes explicativos y de estrés se presentan aparte.
-
-## 5.2 Evidencia predictiva en Colombia y América Latina
-
-Hincapié Clavijo y Ramírez-Cañaveral estudian el índice de cartera vencida de consumo en Colombia mediante VAR, VARX y VECM. Utilizan 109 observaciones mensuales entre enero de 2017 y enero de 2026, con tasa de colocación, desempleo y actividad económica. La tabla 12 y la figura 6 presentan doce pronósticos de un mes del VECM en niveles. El VARX se evalúa en primeras diferencias, por lo que sus errores no son directamente comparables. Aunque se proyectan seis meses adicionales, no se reportan errores para esa anticipación. Este estudio es el antecedente más cercano a nuestra serie, pero no compara con ingenuo ni ETS [@hincapie2026].
-
-Sagner analiza el influjo de cartera vencida chileno, normalizado por colocaciones y ajustado por castigos. La evaluación mensual fuera de muestra compara especificaciones econométricas y una caminata aleatoria mediante pérdida cuadrática y Diebold–Mariano. En consumo, el referente sencillo tiende a ofrecer menor pérdida hasta seis meses. El diferencial de pérdida entre la especificación (3) y la caminata aleatoria es 0,247 a tres meses, significativo al 5 %, y 0,023 a seis meses, no significativo. El indicador chileno mide un flujo, no el mismo saldo vencido del presente trabajo [@sagner2012].
-
-Greenidge y Grosvenor comparan ARIMA, ARDL y combinaciones de pronósticos del NPL agregado de Barbados. En la prueba de 2007-T1 a 2008-T4, el ARDL registra RMSE 0,980 y MAE 0,823; la combinación obtiene RMSE 0,206. La reducción reportada depende de la construcción de covariables y pesos de combinación [@greenidge2009].
-
-## 5.3 Modelos univariados y multivariados en otros países
-
-Crook y Banasik estudian el volumen agregado de crédito de consumo moroso estadounidense mediante regresión y ARIMA. En cuatro trimestres reservados, de 2008-T2 a 2009-T1, el RMSE del ARIMA es 5.137 y el de la regresión 5.244, frente a errores de ajuste de 562 y 268, respectivamente. El mejor ajuste de la regresión no implica mejor pronóstico. Los errores corresponden al volumen real de deuda vencida, en millones de dólares, no al porcentaje de mora [@crook2012].
-
-Bofondi y Ropele modelan la entrada de nuevos créditos problemáticos de hogares y empresas italianos. En pronósticos secuenciales de uno a ocho trimestres, el modelo con desempleo, PIB, tasa nominal rezagada y precios de vivienda obtiene el menor RMSFE para hogares. La figura reporta aproximadamente 0,09 a un trimestre y 0,125 a ocho. Son lecturas gráficas, no cifras tabuladas, y los errores también intervienen en la selección de especificación [@bofondi2011].
-
-Smith compara BVAR y variantes frente a AR(1) para el NPL agregado neozelandés. En la evaluación 2016-T1 a 2023-T4, el cociente RMSE del referente sobre el BVAR es 0,9040, 0,9482, 1,1154 y 1,1077 para uno a cuatro trimestres. El BVAR supera al referente en los dos horizontes mayores, con significancia de Clark–West al 5 % y 10 %, respectivamente. El resultado ilustra que el desempeño relativo puede cambiar con el horizonte [@smith2024].
-
-Vouldis y Louzis estudian nueve bancos griegos entre 2003-T1 y 2009-T3 y diferencian carteras de consumo, comercial e hipotecaria. En consumo, la tabla 6 presenta, para ventana recursiva, MSE relativo de 0,38 y MAE relativo de 0,59 con producción industrial, y 0,48 y 0,60 con ventas de supermercados. Son cocientes frente al referente, no errores en puntos porcentuales. La evaluación se centra en un trimestre adelante y agrega pronósticos bancarios [@vouldis2018].
-
-## 5.4 Estacionalidad e incertidumbre predictiva
-
-Akhmetova, Shayakhmetova y Abdurakhmanov ajustan un SARIMA(0,1,2)(0,1,1) con periodicidad de doce meses a la mora empresarial de un banco de Kazajistán. La serie contiene 54 observaciones mensuales, de enero de 2021 a junio de 2025. El MAPE de 7,6 % y el \(R^2\) de 0,49 corresponden a cinco meses de prueba en conjunto. La figura presenta intervalos al 95 %, pero no se informa su cobertura empírica [@akhmetova2026].
-
-Ayvazyan y Yehoue comparan el indicador de vulnerabilidad sistémica con la brecha crédito/PIB en el pronóstico del NPL estadounidense. En el anexo III, las mejores especificaciones bayesianas registran RMSE 0,7 y 1,2, respectivamente, con contraste Diebold–Mariano \(p=0,02\). Aunque se plantean especificaciones a seis trimestres, el cálculo de errores se describe como evaluación iterativa a un paso con ventana fija de veinte trimestres. Por ello, los errores no se interpretan como errores a seis trimestres [@ayvazyan2025].
-
-## 5.5 Antecedentes explicativos y de estrés
-
-Los siguientes trabajos ayudan a entender la dinámica de la mora, pero no comparan errores de pronóstico fuera de muestra. Por ello no se contabilizan dentro de los nueve estudios predictivos.
-
-| Fuente | Enfoque y aporte | Limitación para la pregunta predictiva |
-|---|---|---|
-| Gamba-Santamaría, Melo-Velandia y Orozco-Vanegas (2021) | Cosechas de consumo; capacidad de pago y riesgo de originación. | No compara precisión fuera de muestra. |
-| Galvis-Ciro, de Moraes y García-Lopera (2023) | Panel dinámico; relación de tasas rezagadas con mora de consumo. | Coeficiente explicativo, no mejora predictiva demostrada. |
-| Gutiérrez-Rueda y Vásquez-Escobar (2008) | Cointegración y sensibilidad a choques macroeconómicos. | Escenarios simulados. |
-| Cabrera-Rodríguez, Gutiérrez-Rueda y Mendoza-Gutiérrez (2012) | Pruebas de resistencia bancaria. | Escenarios de estrés, no comparación de errores. |
-| Benavides-Franco et al. (2023) | VARX e impulso-respuesta ante la pandemia. | Respuestas dinámicas, no errores de pronóstico. |
-
-Estos antecedentes orientan la interpretación de la composición de la cartera, los determinantes macroeconómicos y las perturbaciones extraordinarias [@gamba2021; @galvis2023; @gutierrez2008; @cabrera2012; @benavides2023].
-
-Otros trabajos del dominio ilustran la diferencia entre pronosticar y explicar. Alfaro, Calvo y Oda estudian el gasto en provisiones en Chile, una variable distinta del ICV. Kufo, Gjeci y Tori reportan errores de ajuste de SARIMA y Abdullah et al. no precisan el horizonte de su partición de prueba. Por estas razones no se incluyen en la tabla principal [@alfaro2008; @tori2024; @abdullah2023].
-
-## 5.6 Comparación de los nueve estudios predictivos
-
-La tabla @tbl-literatura resume los datos, métodos, horizontes y resultados. Se conservan las unidades y los horizontes de cada fuente. Cuando el estudio presenta un error conjunto del período de prueba, se indica de ese modo. DM: Diebold–Mariano; CW: Clark–West; pp: puntos porcentuales.
-
-| Fuente | Datos y método | Horizonte y evaluación | Métrica y resultado |
-|---|---|---|---|
-| Hincapié Clavijo y Ramírez-Cañaveral (2026) | Colombia; ICV de consumo mensual, 2017–2026; VECM y VARX. | 1 mes; 12 orígenes, feb. 2025–ene. 2026. | VECM: RMSE 0,0013 y MAE 0,0012 en proporción. Tabla 12, pp. 29–30. |
-| Sagner (2012) | Chile; flujo de cartera vencida; regresión dinámica y caminata aleatoria. | 3, 6, 12 y 24 meses; evaluación mensual 2008–2010. | Diferencial de pérdida frente a caminata aleatoria: 0,247 a 3 meses (significativo) y 0,023 a 6 meses (no significativo). |
-| Greenidge y Grosvenor (2009) | Barbados; NPL agregado; ARIMA, ARDL y combinación. | Ocho trimestres reservados, 2007–2008. | ARDL: RMSE 0,980 y MAE 0,823 pp; combinación: RMSE 0,206 pp. |
-| Crook y Banasik (2012) | EE. UU.; volumen moroso de consumo; regresión y ARIMA. | Cuatro trimestres reservados, 2008-T2–2009-T1. | ARIMA RMSE 5.137 frente a regresión 5.244, en millones de USD reales. |
-| Bofondi y Ropele (2011) | Italia; entrada de nuevos créditos problemáticos; regresión dinámica. | Uno a ocho trimestres; origen sucesivo. | RMSFE aproximado de 0,09 pp a un trimestre y 0,125 pp a ocho, lectura de figura. |
-| Smith (2024) | Nueva Zelanda; NPL total; BVAR frente a AR(1). | Uno a cuatro trimestres; 2016–2023. | Cociente RMSE referente/BVAR: 0,9040; 0,9482; 1,1154; 1,1077. CW significativo en horizontes mayores. |
-| Vouldis y Louzis (2018) | Grecia; nueve bancos; AR-X y panel dinámico frente a caminata aleatoria. | Un trimestre; 11 evaluaciones, ventanas recursivas y móviles. | Consumo: MSE relativo 0,38 y MAE relativo 0,59 con producción industrial. |
-| Akhmetova et al. (2026) | Kazajistán; mora empresarial mensual; SARIMA(0,1,2)(0,1,1). | Cinco meses reservados, oct. 2024–feb. 2025. | MAPE 7,6 % y \(R^2=0,49\); intervalos al 95 %, sin cobertura reportada. |
-| Ayvazyan y Yehoue (2025) | EE. UU.; NPL total; BMA con indicador de vulnerabilidad frente a brecha crédito/PIB. | Evaluación iterativa a un paso; ventana de 20 trimestres. | RMSE 0,7 vs. 1,2; DM \(p=0,02\). No se asignan los errores a seis trimestres. |
-
-: Comparación de nueve estudios predictivos sobre la mora y su dominio. {#tbl-literatura}
-
-Los errores no son directamente comparables entre estudios cuando cambian la variable, la unidad, la frecuencia o el horizonte. En particular, el volumen de deuda vencida, el flujo de nuevos créditos problemáticos y el porcentaje de saldo vencido no representan la misma variable.
-
-## 5.7 Calibración desde la literatura y brecha de investigación
-
-El antecedente más cercano es el de Hincapié Clavijo y Ramírez-Cañaveral. Su VECM reporta RMSE 0,0013 y MAE 0,0012 a un mes, con el ICV expresado como proporción. Al multiplicar por 100, los errores equivalen a 0,13 y 0,12 puntos porcentuales. El RMSE relativo de 2,31 % que reportan los autores se calcula respecto al promedio del ICV de prueba y no equivale al MASE. El valor de 0,13 pp sirve como referencia a un mes, no como umbral de aceptación para tres o seis meses [@hincapie2026].
-
-La literatura muestra que añadir variables o aumentar la complejidad no garantiza una mejora predictiva. Crook y Banasik muestran que el mejor ajuste histórico no necesariamente produce el mejor pronóstico; Smith encuentra cambios en el desempeño relativo según el horizonte; y Sagner documenta que una caminata aleatoria puede ser competitiva a corto plazo [@crook2012; @smith2024; @sagner2012].
-
-De los nueve estudios, tres utilizan datos mensuales y seis trimestrales. El único centrado en el ICV mensual de consumo colombiano evalúa doce pronósticos de un mes. Ninguno de los estudios de la tabla reporta MASE y cobertura empírica conjuntamente para pronósticos mensuales de consumo colombiano a tres y seis meses. Esta brecha motiva una evaluación que utilice solo información disponible en cada origen y que examine simultáneamente precisión puntual, superioridad estadística e incertidumbre.
-
-## 5.8 Elección de los referentes
-
-El ingenuo estacional reproduce la última observación disponible correspondiente al mismo mes del ciclo anual. Los modelos ETS representan distintas combinaciones de error, tendencia y estacionalidad y se seleccionan mediante AICc en cada origen [@hyndman2021].
-
-En una etapa preliminar del proyecto se comparó también el ingenuo simple, que utiliza la última observación disponible. En esa comparación preliminar, el ingenuo simple obtuvo menores errores que el ingenuo estacional a tres y seis meses. La validación definitiva mantuvo como referentes el ingenuo estacional y ETS, en coherencia con el protocolo metodológico consolidado. El ingenuo simple no se incorporó a los 25 orígenes definitivos, por lo que su resultado preliminar no permite concluir su desempeño en la misma evaluación fuera de muestra. Esta ausencia constituye una limitación del alcance comparativo.
-
-# 6. Solución estadística: construcción y selección del modelo (H4)
-
-## 6.1 Partición temporal
+## Muestra y fecha de corte {#sec-muestra}
 
 La muestra comprende enero de 2015 a julio de 2026, con 139 observaciones. El entrenamiento termina en diciembre de 2023 y contiene 108 meses. La evaluación comprende enero de 2024 a julio de 2026, con 31 meses.
 
@@ -562,28 +587,37 @@ La fecha de corte se deriva de la configuración de 25 orígenes y horizonte má
 
 El entrenamiento incluye nueve ciclos estacionales completos, el periodo de alivios y el ciclo de aumentos de la tasa de 2022–2023. La evaluación cubre el descenso de la mora entre 2024 y 2026, lo que exige que los modelos anticipen un cambio de dirección.
 
-## 6.2 Transformación y orden de integración
+## Transformación y orden de integración
 
-El parámetro de Box–Cox estimado por Guerrero es 1,25 en el entrenamiento completo y −0,90 en el periodo anterior a los alivios. El segundo valor está en el límite inferior del rango de búsqueda y procede de solo cinco años, por lo que no se considera una estimación fiable. La variabilidad de los cambios mensuales no presenta un patrón estable de crecimiento con el nivel, salvo años particulares afectados por la pandemia o por aumentos persistentes. Se conserva la escala original, equivalente a \(\lambda=1\), para interpretar directamente los coeficientes y errores en puntos porcentuales.
+El parámetro de Box–Cox estimado por Guerrero es 1,25 en el entrenamiento completo y −0,90 en el periodo anterior a los alivios. El segundo valor está en el límite inferior del rango de búsqueda y procede de solo cinco años, por lo que no se considera una estimación fiable. La variabilidad de los cambios mensuales no presenta un patrón estable de crecimiento con el nivel, salvo años particulares afectados por la pandemia o por aumentos persistentes. Se conserva la escala original, equivalente a $\lambda=1$, para interpretar directamente los coeficientes y errores en puntos porcentuales.
 
 Se compararon cuatro alternativas de diferenciación. La diferencia regular produce la menor varianza y evita los patrones de sobrediferenciación observados al aplicar ambas diferencias.
 
-| Diferenciación | \(n\) | Varianza | ACF(1) | ACF(12) |
+| Diferenciación | $n$ | Varianza | ACF(1) | ACF(12) |
 |---|---:|---:|---:|---:|
 | Sin diferenciar | 108 | 0,954 | 0,92 | −0,15 |
-| Regular \(\nabla\) | 107 | 0,067 | 0,47 | 0,09 |
-| Estacional \(\nabla^{12}\) | 96 | 1,720 | 0,95 | −0,36 |
+| Regular $\nabla$ | 107 | 0,067 | 0,47 | 0,09 |
+| Estacional $\nabla^{12}$ | 96 | 1,720 | 0,95 | −0,36 |
 | Regular y estacional | 95 | 0,123 | 0,63 | −0,47 |
 
-La prueba ADF no rechaza raíz unitaria en niveles (−1,83), pero sí después de la diferencia regular (−3,32). La KPSS no rechaza estacionariedad en ninguno de esos dos casos (0,417 y 0,145, respectivamente). La evidencia de la ACF, la varianza y las pruebas automáticas respalda \(d=1\) y \(D=0\). Las pruebas OCSB y Canova–Hansen no sugieren una diferencia estacional. La fuerza estacional indica que existe un patrón mensual, pero no que sea estocástico: un patrón fijo puede recogerse mediante variables indicadoras.
+En la serie sin diferenciar, que tiene tendencia, la ADF se corrió con constante y tendencia y `r pruebas_int$adf_rezagos[1]` `r ifelse(pruebas_int$adf_rezagos[1] == 1, "rezago elegido", "rezagos elegidos")` por AIC; su estadístico es `r num(pruebas_int$adf_estad[1])` frente a un crítico de `r num(pruebas_int$adf_critico_5[1])`, de modo que la raíz unitaria `r ifelse(pruebas_int$adf_rechaza[1], "se rechaza", "no se rechaza")`. Con la diferencia regular, y solo constante, el estadístico es `r num(pruebas_int$adf_estad[2])` con `r pruebas_int$adf_rezagos[2]` rezagos y la raíz unitaria `r ifelse(pruebas_int$adf_rechaza[2], "se rechaza", "no se rechaza")`. La KPSS con tendencia en niveles da `r num(pruebas_int$kpss_estad[1], 3)` (crítico `r num(pruebas_int$kpss_critico_5[1], 3)`) y con la diferencia regular `r num(pruebas_int$kpss_estad[2], 3)` (crítico `r num(pruebas_int$kpss_critico_5[2], 3)`). `r ifelse(!pruebas_int$adf_rechaza[1] & pruebas_int$kpss_rechaza[1] & pruebas_int$adf_rechaza[2] & !pruebas_int$kpss_rechaza[2], "Las dos pruebas coinciden: en niveles la ADF no rechaza la raíz unitaria y la KPSS rechaza la estacionariedad alrededor de la tendencia; con la diferencia regular la ADF rechaza la raíz unitaria y la KPSS no rechaza la estacionariedad. Una diferencia regular es suficiente.", "Las dos pruebas no coinciden en todos los casos, así que la decisión se apoya también en la varianza y la ACF.")` La evidencia de la ACF, la varianza y las pruebas automáticas respalda $d=1$ y $D=0$. Las pruebas OCSB y Canova–Hansen no sugieren una diferencia estacional. La fuerza estacional indica que existe un patrón mensual, pero no que sea estocástico: un patrón fijo puede recogerse mediante variables indicadoras.
 
-## 6.3 Identificación y candidatos
+## Identificación y candidatos
 
-Con la diferencia regular, la ACF y PACF del periodo anterior a los alivios sugieren un término autorregresivo estacional de orden uno. En el entrenamiento completo aparece además una estructura regular compatible con AR(1). La búsqueda automática propone SARIMA(0,1,3)(2,0,0)\(_{12}\) para el entrenamiento completo y SARIMA(0,1,0)(1,0,0)\(_{12}\) antes de los alivios.
+Con la diferencia regular, la ACF y PACF del periodo anterior a los alivios sugieren un término autorregresivo estacional de orden uno. En el entrenamiento completo aparece además una estructura regular compatible con AR(1). La búsqueda automática propone SARIMA(0,1,3)(2,0,0)$_{12}$ para el entrenamiento completo y SARIMA(0,1,0)(1,0,0)$_{12}$ antes de los alivios.
 
-Se estimaron cuatro candidatos principales: SARIMA(1,1,0)(1,0,0)\(_{12}\), SARIMA(1,1,0)(0,0,1)\(_{12}\), SARIMA(0,1,3)(2,0,0)\(_{12}\) y SARIMA(0,1,0)(1,0,0)\(_{12}\). El menor AICc preliminar corresponde al modelo con tres medias móviles y dos términos autorregresivos estacionales, pero uno de esos términos no es significativo y el modelo más parsimonioso obtiene menor BIC. Se mantienen candidatos para diagnóstico y para evaluar la intervención, en vez de seleccionar solo por un criterio de información.
+Se estimaron cuatro candidatos principales: SARIMA(1,1,0)(1,0,0)$_{12}$, SARIMA(1,1,0)(0,0,1)$_{12}$, SARIMA(0,1,3)(2,0,0)$_{12}$ y SARIMA(0,1,0)(1,0,0)$_{12}$. El menor AICc preliminar corresponde al modelo con tres medias móviles y dos términos autorregresivos estacionales, pero uno de esos términos no es significativo y el modelo más parsimonioso obtiene menor BIC. Se mantienen candidatos para diagnóstico y para evaluar la intervención, en vez de seleccionar solo por un criterio de información.
 
-## 6.4 Diagnóstico inicial e intervención
+```{r}
+#| label: fig-acf-identificacion
+#| fig-cap: "ACF y PACF de la serie con diferencia regular, entrenamiento de enero de 2015 a diciembre de 2023. Las bandas son ±1,96/√n."
+#| out-width: "100%"
+knitr::include_graphics("figuras/modelo/acf_regular_entrenamiento.png")
+```
+
+La @fig-acf-identificacion es la base de los candidatos: la estructura de los primeros rezagos sugiere un AR(1) regular y la del rezago 12 un término estacional de orden uno.
+
+## Diagnóstico inicial e intervención
 
 Los modelos iniciales no presentan autocorrelación residual importante en los rezagos examinados, pero la normalidad se rechaza cuando se incluye todo el periodo de alivios. Al excluir los meses de la pandemia, los residuos son compatibles con normalidad. Los residuos extremos se concentran en marzo y agosto–octubre de 2020, coincidiendo con la caída y el rebote observados. Esto motiva incorporar variables de intervención.
 
@@ -600,34 +634,38 @@ Se compararon una indicadora de todo el periodo, pulsos y rampas. La indicadora 
 
 La comparación favorece las rampas de caída y rebote corto. Con ellas desaparecen residuos superiores a tres desviaciones y la normalidad mejora, pero persiste autocorrelación en algunos rezagos. La incorporación de efectos mensuales fijos supera a la estructura autorregresiva estacional y representa de forma más directa el patrón mensual estable.
 
-## 6.5 Incorporación de la tasa de interés
+El cambio del AR estacional por indicadoras pasa de una estacionalidad estocástica a una determinística, y se contrastó formalmente. En el modelo final estimado con el entrenamiento, la prueba de Wald de $H_0:\gamma_2=\dots=\gamma_{12}=0$ da $W=`r num(wald$chi2, 1)`$ con `r wald$gl` grados de libertad ($p$ `r pval(wald$valor_p_chi2)`), y su versión $F$ da `r num(wald$f, 2)` con `r wald$gl` y `r wald$gl_denominador` grados de libertad ($p$ `r pval(wald$valor_p_f)`). Los efectos mensuales son conjuntamente distintos de cero, y las pruebas OCSB y Canova–Hansen ya habían indicado que el patrón no tiene raíz unitaria estacional.
+
+**Protocolo de especificación.** Todas las decisiones se tomaron con el entrenamiento de 108 meses y la evaluación no intervino en ninguna. Se estimaron cuatro candidatos SARIMA, se compararon seis formas de intervención en tres estructuras (18 modelos) y, para la tasa, rezagos individuales y promedios de tres meses entre seis y doce meses en las mismas tres estructuras. La regla fue el menor AICc entre los modelos estacionarios, invertibles y con Ljung–Box en el rezago 24 con $p>0{,}05$; el BIC se reportó como contraste. La especificación resultante se fijó antes de calcular el primer error de pronóstico.
+
+## Incorporación de la tasa de interés
 
 La relación entre la tasa y la mora se examina mediante correlación cruzada preblanqueada, calculada solo con el entrenamiento y excluyendo los meses de alivios. El procedimiento ajusta un ARIMA a la tasa y aplica el mismo filtro a la mora, para reducir la persistencia propia de ambas series [@boxjenkins2015; @cryerchan2008].
 
 La correlación más alta entre los rezagos utilizables aparece en el rezago nueve (0,36); el rezago siete queda en el borde de la banda (0,22). También aparecen correlaciones en los rezagos uno y dos, pero no se utilizan porque serían demasiado cercanos al origen para pronosticar hasta seis meses sin proyectar la tasa. Se comparan tasas individuales y promedios de tres meses con rezagos de seis a doce meses.
 
-El promedio de tres meses con rezago de seis meses obtiene el menor AICc en la estructura seleccionada. La tasa mejora el AICc entre 10,9 y 12,4 puntos en las tres estructuras evaluadas. El rezago exacto no queda completamente identificado: varias alternativas cercanas tienen AICc similar. Se elige el promedio de los meses \(t-6,t-7,t-8\), que además cumple la restricción operativa de disponibilidad para pronósticos de hasta seis meses.
+El promedio de tres meses con rezago de seis meses obtiene el menor AICc en la estructura seleccionada. La tasa mejora el AICc entre 10,9 y 12,4 puntos en las tres estructuras evaluadas. El rezago exacto no queda completamente identificado: varias alternativas cercanas tienen AICc similar. Se elige el promedio de los meses $t-6,t-7,t-8$, que además cumple la restricción operativa de disponibilidad para pronósticos de hasta seis meses.
 
-## 6.6 Especificación final
+## Especificación final
 
 La especificación seleccionada es una regresión con errores ARIMA(1,1,0):
 
-\[
+$$
 y_t =
 \beta_C C_t+
 \beta_R R_t+
 \beta_T\bar{x}_{t-6}+
 \sum_{j=2}^{12}\gamma_jD_{jt}
 +\eta_t,
-\]
+$$
 
-\[
+$$
 (1-\phi B)(1-B)\eta_t=a_t.
-\]
+$$
 
-Aquí \(C_t\) es la rampa de caída de marzo a julio de 2020; \(R_t\) es la rampa de rebote corto de agosto a octubre de 2020; \(\bar{x}_{t-6}\) es el promedio de la tasa de los meses \(t-6,t-7,t-8\); y \(D_{jt}\) son las indicadoras mensuales, con enero como referencia.
+Aquí $C_t$ es la rampa de caída de marzo a julio de 2020; $R_t$ es la rampa de rebote corto de agosto a octubre de 2020; $\bar{x}_{t-6}$ es el promedio de la tasa de los meses $t-6,t-7,t-8$; y $D_{jt}$ son las indicadoras mensuales, con enero como referencia.
 
-| Término | Estimación | Error estándar | Estadístico \(z\) |
+| Término | Estimación | Error estándar | Estadístico $z$ |
 |---|---:|---:|---:|
 | AR(1) regular | 0,436 | 0,090 | 4,84 |
 | Rampa de caída | −0,345 | 0,069 | −4,98 |
@@ -649,107 +687,208 @@ La rampa de caída representa una disminución estimada de 0,345 puntos porcentu
 
 El efecto mensual coincide con el análisis exploratorio: diciembre se ubica aproximadamente 0,175 puntos por debajo de enero; abril y mayo se ubican por encima. Los coeficientes de los meses se interpretan respecto a enero.
 
-## 6.7 Diagnóstico del modelo final
+## Diagnóstico del modelo final
 
-| Rezago Ljung–Box | Estadístico \(Q\) | Grados de libertad | Valor \(p\) |
+| Rezago Ljung–Box | Estadístico $Q$ | Grados de libertad | Valor $p$ |
 |---:|---:|---:|---:|
 | 12 | 16,63 | 11 | 0,119 |
 | 24 | 34,31 | 23 | 0,061 |
 | 36 | 56,45 | 35 | 0,012 |
 
-El modelo pasa la regla de selección en los rezagos 12 y 24, con valores \(p\) de 0,119 y 0,061. No pasa en el rezago 36 (\(p=0,012\)); se reporta esta evidencia residual en lugar de ocultarla. La prueba Jarque–Bera presenta \(p=0,782\), y no se identifican residuos estandarizados superiores a tres desviaciones. Las raíces verifican las condiciones de estacionariedad e invertibilidad.
+El modelo pasa la regla de selección en los rezagos 12 y 24, con valores $p$ de 0,119 y 0,061. No pasa en el rezago 36 ($p=0,012$), señal de dependencia en rezagos largos. La prueba Jarque–Bera presenta $p=0,782$, y no se identifican residuos estandarizados superiores a tres desviaciones. Las raíces verifican las condiciones de estacionariedad e invertibilidad.
+
+```{r}
+#| label: fig-residuos-final
+#| fig-cap: "ACF de los residuos del modelo final, entrenamiento. Las bandas son ±1,96/√n."
+#| out-width: "100%"
+knitr::include_graphics("figuras/modelo/acf_residuos_tasa.png")
+```
+
+La @fig-residuos-final complementa la prueba de Ljung–Box: permite ver en qué rezagos se concentra la dependencia que la prueba detecta en el rezago 36.
 
 La especificación queda fijada antes de la evaluación fuera de muestra. No se vuelve a seleccionar el orden ARIMA, las rampas, las indicadoras ni el rezago de la tasa en cada origen. En los orígenes móviles se reestiman los coeficientes, manteniendo la estructura elegida con el entrenamiento inicial.
 
-# 7. Validación predictiva (H5)
+## Pronóstico desde la fecha de corte {#sec-pronostico-final}
 
-## 7.1 Diseño de origen móvil
+Con la especificación fijada, el modelo se reestimó con los `r n_meses` meses hasta `r mes(max(serie$fecha))` y se pronosticaron los seis meses siguientes. La tasa usada en las regresoras futuras llega hasta `r mes(max(final$tasa_hasta))`, de modo que ningún pronóstico requiere proyectar la tasa. La @tbl-pronostico-final presenta el pronóstico puntual con las bandas gaussianas y las de bootstrap de residuos, esta última con 5.000 trayectorias y semilla 202604.
 
-La validación utiliza 25 orígenes mensuales consecutivos, desde diciembre de 2023 hasta diciembre de 2025. En cada origen se amplía el entrenamiento un mes, se reestima el modelo final y se generan pronósticos de uno a seis meses. Cada horizonte reúne 25 errores por modelo.
+```{r}
+#| label: tbl-pronostico-final
+#| tbl-cap: "Pronóstico del índice de mora (%) desde la fecha de corte, con intervalos gaussianos y por bootstrap."
+final |>
+  dplyr::transmute(Mes = mes(fecha), `h` = horizonte, `Pronóstico` = num(pronostico),
+                   `Gaussiano 80 %` = paste0("[", num(inferior80), "; ", num(superior80), "]"),
+                   `Bootstrap 80 %` = paste0("[", num(boot_inferior80), "; ", num(boot_superior80), "]"),
+                   `Gaussiano 95 %` = paste0("[", num(inferior95), "; ", num(superior95), "]"),
+                   `Bootstrap 95 %` = paste0("[", num(boot_inferior95), "; ", num(boot_superior95), "]")) |>
+  knitr::kable(align = "lrrcccc")
+```
 
-Se comparan cuatro métodos: la regresión con errores ARIMA, ETS automático, Holt–Winters aditivo y el ingenuo estacional. ETS se selecciona en cada origen mediante AICc; el ingenuo estacional repite el valor observado doce meses antes. Holt–Winters aditivo se conserva como comparación descriptiva adicional. Los contrastes formales de Diebold–Mariano se realizan frente a ETS y el ingenuo estacional.
+```{r}
+#| label: fig-pronostico-final
+#| fig-cap: "Índice de mora de los últimos tres años y pronóstico a seis meses. Sombra: intervalos gaussianos al 80 y 95 %; líneas discontinuas: banda bootstrap al 95 %."
+#| out-width: "100%"
+knitr::include_graphics("figuras/modelo/pronostico_final.png")
+```
 
-La tasa se supone disponible hasta el mes del origen. La auditoría de cada pronóstico verifica que las tasas utilizadas para formar regresoras futuras no superen la fecha del origen. Esta hipótesis de disponibilidad debe considerarse al interpretar la aplicabilidad operativa.
+A tres meses el pronóstico es `r num(final$pronostico[3])` % y a seis meses `r num(final$pronostico[6])` %, frente a `r num(mora_ultima)` % en `r mes(max(serie$fecha))`. A seis meses la banda gaussiana al 95 % mide `r num(final$ancho95_gauss[6])` puntos y la de bootstrap `r num(final$ancho95_boot[6])`.
 
-## 7.2 Precisión por horizonte
+```{r}
+#| include: false
+lb <- dplyr::filter(supuestos, prueba == "Ljung-Box")
+nm <- dplyr::filter(supuestos, prueba == "Normalidad")
+```
 
-El modelo final obtiene el menor RMSE y MASE en los seis horizontes. La tabla @tbl-rmse muestra el RMSE por horizonte obtenido en la ejecución integral reproducida.
+Los supuestos de la banda gaussiana se verificaron con los residuos de este ajuste. Ljung–Box da $p$ de `r pval(lb$valor_p[1])`, `r pval(lb$valor_p[2])` y `r pval(lb$valor_p[3])` en los rezagos 12, 24 y 36`r ifelse(all(lb$valor_p < 0.05), ": con los 31 meses que se agregan al entrenamiento, la ausencia de autocorrelación se rechaza en los tres rezagos, y el supuesto de innovaciones independientes no se cumple del todo", ifelse(any(lb$valor_p < 0.05), ": la ausencia de autocorrelación se rechaza en algún rezago", ": no se rechaza la ausencia de autocorrelación"))`. La normalidad `r ifelse(nm$jb_valor_p[1] < 0.05, "se rechaza", "no se rechaza")` con toda la muestra (Jarque–Bera, $p$ `r pval(nm$jb_valor_p[1])`) y `r ifelse(nm$jb_valor_p[2] < 0.05, "se rechaza", "no se rechaza")` sin los meses de alivios ($p$ `r pval(nm$jb_valor_p[2])`)`r ifelse(nm$jb_valor_p[1] < 0.05, "; la banda bootstrap, que no supone normalidad, es la referencia en ese caso", ", así que las dos bandas casi coinciden y la diferencia entre ellas viene de la forma de la distribución de los residuos más que de colas pesadas")`. Las dos bandas condicionan a los coeficientes estimados y a la tasa observada, así que no incluyen esas dos fuentes de incertidumbre. Si estos intervalos son confiables se juzga fuera de muestra, con la cobertura de la @sec-validacion.
 
-| Horizonte | RMSE ARIMA (pp) | RMSE ETS (pp) | RMSE ingenuo estacional (pp) |
-|---:|---:|---:|---:|
-| 1 | 0,103 | 0,128 | 1,67 |
-| 2 | 0,165 | 0,192 | 1,62 |
-| 3 | 0,235 | 0,279 | 1,61 |
-| 4 | 0,318 | 0,381 | 1,59 |
-| 5 | 0,393 | 0,475 | 1,59 |
-| 6 | 0,456 | 0,598 | 1,60 |
+# Validación {#sec-validacion}
 
-: RMSE por horizonte para los tres métodos contrastados. Cada horizonte utiliza 25 errores emparejados. {#tbl-rmse}
+```{r}
+#| include: false
+r3 <- dplyr::filter(respuesta, h == 3); r6 <- dplyr::filter(respuesta, h == 6)
+gana_todos <- all(sapply(1:6, function(h) all(sapply(referentes, function(r) m_de("Modelo final", h) < m_de(r, h)))))
+sig_ref <- function(r) sum(dm$valor_p_holm[dm$referente == r] < 0.05)
+```
 
-A seis meses, el RMSE del modelo final es 0,456 puntos porcentuales, frente a 0,598 de ETS y 1,600 del ingenuo estacional. El MASE correspondiente es 0,385 para el ARIMA, 0,471 para ETS y 1,340 para el ingenuo estacional. El error del ARIMA y de ETS aumenta con el horizonte; el ingenuo estacional permanece por encima de 1,5 puntos porcentuales.
+El modelo `r ifelse(gana_todos, "obtiene el menor MASE frente a los tres referentes en los seis horizontes", "no obtiene el menor MASE frente a los tres referentes en todos los horizontes")`. A tres meses su MASE es `r num(m_de("Modelo final", 3), 3)` y a seis `r num(m_de("Modelo final", 6), 3)`; el mejor referente es `r nombre_min[mejor_ref(3)]` a tres meses (`r num(m_de(mejor_ref(3), 3), 3)`) y `r nombre_min[mejor_ref(6)]` a seis (`r num(m_de(mejor_ref(6), 6), 3)`). Con la prueba de Diebold y Mariano ajustada por Holm, la diferencia se distingue del ruido muestral en `r sig_ref("Naive estacional")` de seis horizontes frente al naive estacional, en `r sig_ref("Naive")` frente al naive y en `r sig_ref("ETS")` frente a ETS. Las bandas gaussianas al 95 % `r ifelse(all(cob$gauss_cobertura_pct[cob$nivel == 95] >= 86.5), "quedan dentro de su banda de compatibilidad en todos los horizontes", "quedan por debajo de su banda de compatibilidad en algún horizonte")`, y las de 80 % `r ifelse(all(cob$gauss_cobertura_pct[cob$nivel == 80] >= 64.3 & cob$gauss_cobertura_pct[cob$nivel == 80] <= 95.7), "son compatibles con su nivel nominal en todos los horizontes", "salen de su banda en algún horizonte")`. El resultado se mantiene `r ifelse(all(sapply(c("Fija de 84 meses"), function(v) { x <- dplyr::filter(ventana, ventana == v, horizonte == 6); x$rmse[x$modelo == "Modelo final"] == min(x$rmse) })) && { x <- dplyr::filter(sin_atip, horizonte == 6); x$rmse[x$modelo == "Modelo final"] == min(x$rmse) }, "con ventana fija y sin los meses más difíciles", "solo en parte al cambiar la ventana o al quitar los meses más difíciles")`. El resto de la sección sustenta estas afirmaciones.
 
-## 7.3 Contrastes de Diebold–Mariano
+## Diseño de origen móvil
 
-La ejecución definitiva utiliza la prueba unilateral de cola izquierda, con el ARIMA como método A y cada referente como método B. Se utiliza pérdida cuadrática, estimador de Bartlett y corrección HLN aplicada por `forecast::dm.test()`. Los valores \(p\) se ajustan conjuntamente mediante Holm sobre las doce comparaciones.
+La validación usó 25 orígenes mensuales consecutivos, de `r mes(min(pron$origen))` a `r mes(max(pron$origen))`. En cada origen se amplió el entrenamiento un mes, se reestimaron los coeficientes de la especificación fijada y se pronosticó a uno a seis meses; cada horizonte reúne 25 errores por método. ETS se eligió por AICc en cada origen, el naive repite el último valor y el naive estacional el de doce meses antes. Holt–Winters aditivo se calculó como comparación descriptiva y no entra en las pruebas. La tasa del mes del origen se supuso disponible, y en cada pronóstico se verificó que las regresoras futuras no usaran tasas posteriores al origen. El escalador del MASE se recalculó en cada origen con su propio entrenamiento y fue el mismo para todos los métodos.
 
-| Horizonte | Referente | DM | Valor \(p\) unilateral | Valor \(p\) ajustado Holm |
-|---:|---|---:|---:|---:|
-| 1 | ETS | −1,00 | 0,163 | 0,461 |
-| 1 | Ingenuo estacional | −7,50 | 0,0000000489 | 0,000000587 |
-| 2 | ETS | −0,920 | 0,183 | 0,461 |
-| 2 | Ingenuo estacional | −5,26 | 0,0000106 | 0,000117 |
-| 3 | ETS | −1,28 | 0,106 | 0,461 |
-| 3 | Ingenuo estacional | −4,09 | 0,000211 | 0,00211 |
-| 4 | ETS | −1,37 | 0,0922 | 0,461 |
-| 4 | Ingenuo estacional | −3,34 | 0,00138 | 0,0124 |
-| 5 | ETS | −1,33 | 0,0977 | 0,461 |
-| 5 | Ingenuo estacional | −2,94 | 0,00354 | 0,0284 |
-| 6 | ETS | −1,58 | 0,0638 | 0,383 |
-| 6 | Ingenuo estacional | −2,74 | 0,00565 | 0,0396 |
+## Precisión por horizonte
 
-Los seis contrastes frente al ingenuo estacional presentan valores \(p\) ajustados inferiores a 0,05. Frente a ETS, ninguno alcanza significancia estadística al 5 %. Por consiguiente, existe evidencia de menor pérdida cuadrática del ARIMA frente al ingenuo estacional en los seis horizontes, pero no se demuestra superioridad estadística frente a ETS.
+```{r}
+#| label: tbl-precision
+#| tbl-cap: "MASE y RMSE (puntos porcentuales) por horizonte, 25 orígenes. En negrita, el menor valor de cada horizonte entre el modelo y los tres referentes."
+orden <- c("Modelo final", "Naive", "Naive estacional", "ETS", "Holt–Winters aditivo")
+tab <- metricas |>
+  dplyr::filter(modelo %in% orden) |>
+  dplyr::group_by(horizonte) |>
+  dplyr::mutate(min_mase = min(mase[modelo != "Holt–Winters aditivo"]),
+                min_rmse = min(rmse[modelo != "Holt–Winters aditivo"])) |>
+  dplyr::ungroup() |>
+  dplyr::mutate(celda = paste0(ifelse(mase == min_mase, paste0("**", num(mase, 3), "**"), num(mase, 3)), " / ",
+                               ifelse(rmse == min_rmse, paste0("**", num(rmse, 3), "**"), num(rmse, 3))),
+                modelo = factor(etiqueta[modelo], levels = etiqueta[orden])) |>
+  dplyr::select(modelo, horizonte, celda) |>
+  tidyr::pivot_wider(names_from = horizonte, values_from = celda, names_prefix = "h = ") |>
+  dplyr::arrange(modelo) |>
+  dplyr::rename(`Método (MASE / RMSE)` = modelo)
+knitr::kable(tab, align = "lcccccc")
+```
 
-**Nota de armonización documental.** El PDF de H5 fechado el 2 de diciembre presenta una tabla bilateral anterior. La tabla de este informe reproduce la ejecución del script vigente `analisis/12_diebold_mariano.R`, que implementa la alternativa unilateral establecida en el documento de diseño `yy3`. La versión final del PDF de H5 y los anexos deben conservar la misma convención para evitar que dos tablas con hipótesis distintas aparezcan como si fueran el mismo resultado.
+```{r}
+#| label: fig-curva-error
+#| fig-cap: "Curva de error: MASE y RMSE por horizonte para el modelo y los referentes, 25 orígenes."
+#| fig-width: 9
+#| fig-height: 4
+metricas |>
+  dplyr::filter(modelo %in% c("Modelo final", referentes)) |>
+  dplyr::mutate(modelo = etiqueta[modelo]) |>
+  tidyr::pivot_longer(c(mase, rmse), names_to = "medida", values_to = "valor") |>
+  dplyr::mutate(medida = ifelse(medida == "mase", "MASE", "RMSE (pp)")) |>
+  ggplot2::ggplot(ggplot2::aes(horizonte, valor, colour = modelo)) +
+  ggplot2::geom_line(linewidth = 0.8) + ggplot2::geom_point(size = 1.6) +
+  ggplot2::facet_wrap(~ medida, scales = "free_y") +
+  ggplot2::scale_x_continuous(breaks = 1:6) +
+  ggplot2::scale_colour_manual(values = c("ARIMA con regresoras" = "#234E70", "ETS" = "#D97732",
+                                          "Naive" = "#7A9E3B", "Naive estacional" = "grey55")) +
+  ggplot2::labs(x = "Horizonte (meses)", y = NULL, colour = NULL) +
+  ggplot2::theme_minimal(base_size = 10) + ggplot2::theme(legend.position = "bottom")
+```
 
-## 7.4 Intervalos de predicción
+```{r}
+#| include: false
+salto <- diff(sapply(1:6, function(h) m_de("Modelo final", h, "rmse")))
+cruce <- function(r) { d <- sapply(1:6, function(h) m_de("Modelo final", h) < m_de(r, h)); if (all(d)) NA else which(!d)[1] }
+```
 
-Se evaluaron bandas gaussianas y bootstrap al 80 % y 95 %. El bootstrap utiliza 5.000 trayectorias por origen y semilla 202604. Los intervalos son condicionales a los parámetros estimados y a las regresoras. El bootstrap remuestrea residuos centrados de forma independiente; esta hipótesis puede ser restrictiva si permanece autocorrelación residual.
+La @fig-curva-error es la curva de error. El RMSE del modelo pasa de `r num(m_de("Modelo final", 1, "rmse"), 3)` puntos a un mes a `r num(m_de("Modelo final", 6, "rmse"), 3)` a seis, y crece `r ifelse(all(salto > 0), "en cada paso", "con algún retroceso")`; el mayor aumento se da entre los horizontes `r which.max(salto)` y `r which.max(salto) + 1`. El crecimiento es el que predice el marco: con $d=1$ los pesos $\psi_j$ no se anulan y cada mes adicional suma la varianza de una innovación. `r ifelse(is.na(cruce("Naive")) & is.na(cruce("ETS")) & is.na(cruce("Naive estacional")), "El modelo no cruza a ningún referente en los seis horizontes.", paste0("El modelo cruza a un referente en el horizonte ", min(c(cruce("Naive"), cruce("ETS"), cruce("Naive estacional")), na.rm = TRUE), "."))` El naive estacional tiene un RMSE de `r num(m_de("Naive estacional", 1, "rmse"), 3)` a un mes y `r num(m_de("Naive estacional", 6, "rmse"), 3)` a seis: su error casi no depende del horizonte, porque siempre repite el valor de hace un año, y es alto porque en el tramo evaluado la mora bajó. El naive pasa de `r num(m_de("Naive", 1, "rmse"), 3)` a `r num(m_de("Naive", 6, "rmse"), 3)`, porque su error se acumula a medida que la serie se aleja del último valor.
 
-| Horizonte | Gaussiano 80 % | Bootstrap 80 % | Gaussiano 95 % | Bootstrap 95 % |
-|---:|---:|---:|---:|---:|
-| 1 | 88 % (0,281) | 84 % (0,247) | 100 % (0,429) | 96 % (0,404) |
-| 2 | 84 % (0,491) | 80 % (0,453) | 100 % (0,750) | 100 % (0,712) |
-| 3 | 80 % (0,669) | 72 % (0,621) | 100 % (1,024) | 100 % (0,967) |
-| 4 | 76 % (0,823) | 68 % (0,765) | 100 % (1,258) | 100 % (1,185) |
-| 5 | 72 % (0,956) | 68 % (0,892) | 100 % (1,463) | 100 % (1,372) |
-| 6 | 76 % (1,076) | 72 % (1,002) | 100 % (1,645) | 100 % (1,544) |
+**Calibración con la literatura.** El RMSE del modelo a un mes es `r num(m_de("Modelo final", 1, "rmse"), 3)` puntos porcentuales, frente a 0,13 del VECM de Hincapié Clavijo y Ramírez-Cañaveral sobre la misma serie [@hincapie2026]. Las dos cifras no salen del mismo periodo ni del mismo número de pronósticos, pero ubican el error del modelo `r ifelse(m_de("Modelo final", 1, "rmse") < 0.13, "por debajo de", "por encima de")` la única referencia publicada para el índice colombiano.
 
-: Cobertura observada y ancho medio de los intervalos por horizonte. Entre paréntesis se presenta el ancho en puntos porcentuales. Hay 25 observaciones por horizonte. {#tbl-intervalos}
+## Prueba de Diebold y Mariano
 
-El bootstrap genera bandas más estrechas en los seis horizontes. Al 80 %, la reducción de amplitud se acompaña de menor cobertura. A seis meses, la banda gaussiana cubre 19 de los 25 valores y la bootstrap 18. Al 95 %, ambas cubren todos los valores observados entre dos y seis meses. Con 25 orígenes, cada acierto modifica la cobertura en cuatro puntos porcentuales; por ello, estas tasas deben interpretarse con cautela.
+Se usó la prueba unilateral de cola izquierda con pérdida cuadrática, el modelo como método $A$, la varianza estimada hasta el rezago $h-1$ y la corrección de Harvey, Leybourne y Newbold con los 25 pares de cada contraste. Los valores $p$ se ajustaron con Holm sobre los 18 contrastes.
 
-## 7.5 Análisis de sensibilidad
+```{r}
+#| label: tbl-dm
+#| tbl-cap: "Prueba de Diebold y Mariano unilateral (H1: el modelo tiene menor pérdida cuadrática esperada). DM negativo favorece al modelo."
+dm |>
+  dplyr::mutate(referente = factor(referente, levels = referentes)) |>
+  dplyr::arrange(horizonte, referente) |>
+  dplyr::transmute(`h` = horizonte, Referente = as.character(referente),
+                   `RMSE modelo` = num(rmse_arima, 3), `RMSE referente` = num(rmse_referente, 3),
+                   DM = num(dm, 2), `p` = pval(valor_p), `p Holm` = pval(valor_p_holm),
+                   Decisión = ifelse(valor_p_holm < 0.05, "Distinguible", "No distinguible")) |>
+  knitr::kable(align = "llrrrrrl")
+```
 
-La sensibilidad se evaluó con una ventana fija de 84 meses y mediante dos tramos de orígenes de la ventana creciente. La división se hace por fecha de origen: los primeros 13 orígenes abarcan diciembre de 2023 a diciembre de 2024 y los últimos 12, enero a diciembre de 2025.
+Frente al naive estacional la diferencia es distinguible del ruido en `r sig_ref("Naive estacional")` de seis horizontes; frente al naive, en `r sig_ref("Naive")`; frente a ETS, en `r sig_ref("ETS")`. Los referentes no son casos particulares de la regresión con errores ARIMA, así que la prueba de Diebold y Mariano aplica sin la corrección de Clark y West. Con 25 pares por contraste la potencia es baja: donde no se rechaza, la conclusión es que la ventaja observada no se distingue del ruido muestral, no que los métodos sean iguales.
 
-| Configuración | Orígenes | ARIMA RMSE / MASE | ETS RMSE / MASE | Ingenuo estacional RMSE / MASE |
-|---|---:|---:|---:|---:|
-| Ventana creciente | 25 | 0,456 / 0,385 | 0,598 / 0,471 | 1,600 / 1,340 |
-| Ventana fija de 84 meses | 25 | 0,453 / 0,299 | 0,588 / 0,374 | 1,600 / 1,054 |
-| Primeros 13 orígenes | 13 | 0,493 / 0,418 | 0,675 / 0,571 | 1,381 / 1,105 |
-| Últimos 12 orígenes | 12 | 0,412 / 0,348 | 0,503 / 0,363 | 1,808 / 1,594 |
+## Cobertura de los intervalos
 
-: Sensibilidad a seis meses. Las métricas se presentan como RMSE en pp / MASE. {#tbl-sensibilidad}
+```{r}
+#| label: tbl-cobertura
+#| tbl-cap: "Cobertura empírica y ancho medio (pp) de los intervalos del modelo, 25 orígenes. Banda de compatibilidad: 64,3–95,7 % al 80 % y 86,5–100 % al 95 %."
+cob |>
+  dplyr::transmute(Nivel = paste0(nivel, " %"), `h` = horizonte,
+                   `Gaussiano` = paste0(pct(gauss_cobertura_pct), " (", num(gauss_ancho_medio_pp), ")"),
+                   `Bootstrap` = paste0(pct(boot_cobertura_pct), " (", num(boot_ancho_medio_pp), ")")) |>
+  knitr::kable(align = "lrcc")
+```
 
-Con la ventana fija, el RMSE del ARIMA cambia poco. Parte de la reducción del MASE se debe al cambio de denominador: al utilizar el escalador de la ventana creciente para ambas ventanas, el MASE del ARIMA en ventana fija pasa de 0,299 a 0,373. El ARIMA conserva el menor RMSE y MASE en los dos tramos, aunque su ventaja sobre ETS se reduce en el segundo. La diferencia de RMSE frente a ETS pasa de 0,182 pp en los primeros 13 orígenes a 0,091 pp en los últimos 12. Estos tramos contienen menos observaciones y su comparación es descriptiva.
+```{r}
+#| include: false
+g80 <- cob$gauss_cobertura_pct[cob$nivel == 80]; g95 <- cob$gauss_cobertura_pct[cob$nivel == 95]
+b80 <- cob$boot_cobertura_pct[cob$nivel == 80]
+```
 
-## 7.6 Balance de la validación
+Con 25 orígenes la cobertura tiene un error de muestreo de unos ±16 puntos al 80 % y ±9 al 95 %, así que se lee contra la banda de compatibilidad y no contra el nivel nominal exacto. Al 80 %, la cobertura gaussiana va de `r pct(min(g80))` a `r pct(max(g80))` y `r ifelse(all(g80 >= 64.3 & g80 <= 95.7), "queda dentro de la banda en los seis horizontes: la brecha frente al 80 % no es evidencia de mala calibración.", ifelse(any(g80 > 95.7), "supera la banda en algún horizonte: en esos horizontes la banda al 80 % es más ancha de lo necesario.", "queda por debajo de la banda en algún horizonte: en esos horizontes la banda al 80 % es demasiado estrecha."))` Al 95 %, `r ifelse(min(g95) == max(g95), paste0("la cobertura es ", pct(min(g95)), " en los seis horizontes."), paste0("la cobertura va de ", pct(min(g95)), " a ", pct(max(g95)), "."))` `r ifelse(all(g95 == 100), "Cubrir todos los valores en los seis horizontes indica bandas holgadas: el intervalo promete más incertidumbre de la que se observó en este tramo.", ifelse(sum(g95 == 100) >= 4, "Cubrir todos los valores en casi todos los horizontes indica bandas holgadas: el intervalo promete más incertidumbre de la que se observó en este tramo.", "La cobertura al 95 % es compatible con su nivel."))` El bootstrap produce bandas más estrechas que el gaussiano y, al 80 %, cubre entre `r pct(min(b80))` y `r pct(max(b80))`. Las dos bandas remuestrean o suponen innovaciones independientes, mientras que Ljung–Box rechaza en el rezago 36; esa dependencia no modelada es una fuente posible de la diferencia entre ambas, y se lleva a los límites del trabajo.
 
-La evidencia de precisión es consistente: el ARIMA presenta el menor RMSE y MASE en los seis horizontes y conserva ese orden en las configuraciones de sensibilidad examinadas. Sin embargo, la conclusión inferencial es más acotada. La prueba unilateral de Diebold–Mariano con ajuste de Holm respalda una menor pérdida cuadrática frente al ingenuo estacional, pero no frente a ETS. La pregunta de investigación exigía superar ambos referentes; por tanto, **no se confirma la superioridad estadística frente a los dos métodos simultáneamente**.
+## Análisis de sensibilidad
 
-# 8. Implementación reproducible e interactiva (H6)
+Se examinaron tres dimensiones: la longitud de la ventana de entrenamiento (ventana fija de 84 meses frente a la creciente), dos subperiodos de la evaluación (los primeros 13 orígenes, de diciembre de 2023 a diciembre de 2024, y los últimos 12, de 2025) y la exclusión de atípicos. Para la última se quitaron los tres meses objetivo con mayor error absoluto medio entre los cuatro métodos, `r paste(mes(sort(excluidos$fecha)), collapse = ", ")`, elegidos así para no favorecer al modelo.
 
-## 8.1 Organización del repositorio
+```{r}
+#| label: tbl-sensibilidad
+#| tbl-cap: "Sensibilidad a tres y seis meses. Cada celda presenta MASE / RMSE (pp)."
+conf <- dplyr::bind_rows(
+  dplyr::mutate(dplyr::filter(ventana, ventana == "Creciente"), Configuración = "Ventana creciente (25 orígenes)"),
+  dplyr::mutate(dplyr::filter(ventana, ventana == "Fija de 84 meses"), Configuración = "Ventana fija de 84 meses"),
+  dplyr::mutate(dplyr::filter(tramo, tramo == "Primeros 13"), Configuración = "Primeros 13 orígenes"),
+  dplyr::mutate(dplyr::filter(tramo, tramo == "Últimos 12"), Configuración = "Últimos 12 orígenes"),
+  dplyr::mutate(sin_atip, Configuración = "Sin los tres meses más difíciles")
+)
+conf |>
+  dplyr::filter(horizonte %in% c(3, 6)) |>
+  dplyr::mutate(celda = paste0(num(mase, 3), " / ", num(rmse, 3)),
+                col = paste0(etiqueta[modelo], ", h = ", horizonte),
+                Configuración = factor(Configuración, levels = unique(conf$Configuración))) |>
+  dplyr::select(Configuración, col, celda) |>
+  tidyr::pivot_wider(names_from = col, values_from = celda) |>
+  dplyr::arrange(Configuración) |>
+  dplyr::select(Configuración, dplyr::any_of(as.vector(outer(etiqueta[c("Modelo final", referentes)], c(3, 6),
+                                                            function(a, b) paste0(a, ", h = ", b))))) |>
+  knitr::kable()
+```
+
+```{r}
+#| include: false
+gana_en <- function(d, h) { x <- dplyr::filter(d, horizonte == h, modelo %in% c("Modelo final", referentes)); x$mase[x$modelo == "Modelo final"] == min(x$mase) }
+estable <- c(fija = gana_en(dplyr::filter(ventana, ventana == "Fija de 84 meses"), 6),
+             t1 = gana_en(dplyr::filter(tramo, tramo == "Primeros 13"), 6),
+             t2 = gana_en(dplyr::filter(tramo, tramo == "Últimos 12"), 6),
+             atip = gana_en(sin_atip, 6))
+```
+
+A seis meses el modelo conserva el menor MASE en `r ifelse(all(estable), "las cuatro configuraciones alternativas", paste(sum(estable), "de las cuatro configuraciones alternativas"))``r ifelse(all(estable), "", paste0("; no lo conserva en ", paste(c(fija = "la ventana fija", t1 = "los primeros 13 orígenes", t2 = "los últimos 12 orígenes", atip = "la evaluación sin atípicos")[names(estable)[!estable]], collapse = " ni en ")))`. Con la ventana fija el MASE cambia en parte por el denominador, porque el escalador se calcula con 84 meses en vez de la historia completa. Al quitar los tres meses más difíciles`r ifelse(estable["atip"], " el modelo sigue con el menor MASE: su ventaja no depende de esas observaciones.", " el orden cambia: la ventaja del modelo depende en parte de esos meses.")`
+
+
+# Implementación {#sec-implementacion}
+
+## Organización del repositorio
 
 El proyecto se organiza para separar fuentes, funciones, análisis y productos:
 
@@ -761,9 +900,9 @@ El proyecto se organiza para separar fuentes, funciones, análisis y productos:
 - `app/app.R`: aplicación Shiny.
 - `renv.lock`: registro de versiones de R y paquetes.
 
-El repositorio fija dependencias mediante `renv`. Shiny 1.11.1 y siete dependencias se añadieron al archivo de bloqueo sin modificar semánticamente las versiones de los paquetes originales. `renv::status()` conserva un aviso sobre `uroot`: aparece registrado e instalado, aunque no se invoque directamente desde un script del proyecto. La prueba Canova–Hansen se solicita mediante `forecast::nsdiffs(test="ch")`, que utiliza esa dependencia indirectamente; por ello no se elimina del entorno.
+Las funciones propias están en `R/`, cada una con un encabezado que dice qué recibe y qué devuelve, y los scripts de `analisis/` solo las invocan. El entorno se declara con `renv`: `renv.lock` registra la versión de cada paquete y `ejecutar-todo.R` la restaura antes de correr. Las simulaciones usan semilla fija (202604 en el bootstrap). No hay rutas absolutas ni llamadas a `setwd()`. El historial del repositorio tiene confirmaciones de los tres integrantes entre octubre y diciembre de 2026.
 
-## 8.2 Reproducibilidad integral
+## Reproducibilidad integral
 
 La ejecución integral se realiza desde la raíz del repositorio mediante:
 
@@ -771,11 +910,11 @@ La ejecución integral se realiza desde la raíz del repositorio mediante:
 Rscript ejecutar-todo.R
 ```
 
-El script restaura las dependencias, ejecuta los pasos 01–13 y genera los resultados y el informe exploratorio. La reproducción se probó en un clon limpio de la rama `hito6-implementacion`, en el commit `0dd834f`. La ejecución terminó con código de salida 0 y generó `analisis_inicial.html`. La comparación entre la ejecución original y la del clon encontró diferencias únicamente en tres archivos de metadatos de sesión; los demás resultados H5 comparados coincidieron.
+El script restaura las dependencias, ejecuta los pasos 01 a 14 y genera los resultados, las figuras y el informe exploratorio; este documento lee esas salidas, de modo que sus tablas y cifras se regeneran con cada ejecución. En Windows con R 4.5 la restauración compila algunos paquetes desde el código fuente y requiere Rtools 4.5. La cadena se ejecutó en un clon limpio del repositorio y los resultados de la validación coincidieron con los de la ejecución original; solo cambiaron los archivos con la información de la sesión.
 
-Durante la ejecución se observaron advertencias no fatales: valores `NaN` en un estadístico de sensibilidad y en un error estándar, y advertencias de conversión del símbolo \(\nabla\) en etiquetas gráficas. La ejecución no se interrumpió. Estos mensajes se conservan como aspectos de mantenimiento y no se presentan como si no hubieran ocurrido.
+Durante la ejecución se observaron advertencias no fatales: valores `NaN` en un estadístico de sensibilidad y en un error estándar, y advertencias de conversión del símbolo $\nabla$ en etiquetas gráficas. Ninguna interrumpe la ejecución.
 
-## 8.3 Informe parametrizado Quarto
+## Informe parametrizado Quarto
 
 El archivo `consulta_mora.qmd` recibe dos parámetros: fecha de corte y horizonte de pronóstico. Consulta las API oficiales, construye la serie, reestima la especificación ya seleccionada y genera un informe con trayectoria, intervalos gaussianos, tabla mensual e información de auditoría. La estructura estadística no se vuelve a seleccionar en cada consulta.
 
@@ -796,7 +935,7 @@ Se comprobaron, entre otras, dos configuraciones:
 
 Las dos primeras configuraciones se renderizaron como informes HTML independientes. La tercera se utilizó como comprobación del horizonte mínimo. La consulta valida que la fecha de corte sea el último día del mes y que el horizonte sea un entero entre uno y seis.
 
-## 8.4 Aplicación Shiny
+## Aplicación Shiny
 
 La aplicación `app/app.R` ofrece una interfaz para seleccionar fecha de corte, horizonte y fuente de datos. El usuario puede utilizar los datos procesados del proyecto o actualizar desde las API oficiales. Al generar una consulta, la aplicación presenta:
 
@@ -809,104 +948,77 @@ La aplicación `app/app.R` ofrece una interfaz para seleccionar fecha de corte, 
 
 La interfaz ejecuta la función `consultar_mora()`, que reutiliza el motor de pronóstico de `R/pronostico.R`. La función comprueba la estructura de los datos, continuidad mensual, fecha de corte, horizonte, convergencia, finitud de pronósticos y orden de los intervalos. También verifica que las tasas usadas en las regresoras futuras no sean posteriores al origen.
 
-La aplicación se probó con datos procesados y con actualización desde las API oficiales. La prueba de fecha no válida mostró el mensaje de error correspondiente al seleccionar un día que no era fin de mes. La aplicación se ejecuta localmente o desde Codespaces con:
+La aplicación se probó con datos procesados y con actualización desde las API oficiales. La prueba de fecha no válida mostró el mensaje de error correspondiente al seleccionar un día que no era fin de mes. La aplicación se ejecuta localmente desde la raíz del repositorio con:
 
 ```bash
-Rscript -e 'shiny::runApp("app", host="0.0.0.0", port=8002, launch.browser=FALSE)'
+Rscript -e 'shiny::runApp("app", launch.browser = TRUE)'
 ```
 
-No se reporta un despliegue de producción: la implementación corresponde a una aplicación funcional en el entorno de desarrollo.
+No está desplegada en un servidor; corre en local con las instrucciones del README.
 
-## 8.5 Alcance operativo
+## Alcance operativo
 
 Las consultas históricas utilizan las versiones de datos disponibles al momento de la descarga. No se garantiza la reconstrucción exacta de la información que estaba publicada en cada fecha histórica, pues las fuentes pueden revisarse. También se supone que la tasa del mes del origen ya está disponible; los rezagos reales de publicación deben considerarse antes de utilizar la herramienta en un proceso institucional.
 
-Los intervalos de la aplicación son gaussianos. La cobertura bootstrap se evaluó en H5, pero no se incorpora como opción de consulta operativa. La aplicación no sustituye la validación fuera de muestra ni las pruebas de resistencia de mediano plazo.
+Los intervalos de la aplicación son gaussianos. La cobertura bootstrap se evaluó en la validación, pero no se incorporó como opción de la consulta. La aplicación no sustituye la validación fuera de muestra ni las pruebas de resistencia de mediano plazo.
 
-# 9. Discusión integrada
 
-La investigación resuelve una secuencia de decisiones conectadas. Primero se construye un indicador agregado con información de cartera y se valida frente al histórico oficial. Después se identifican patrones que requieren tratamiento explícito: los alivios de 2020–2021, la estacionalidad mensual y la asociación rezagada con la tasa de interés. Finalmente, se fija una especificación y se evalúa con orígenes móviles que respetan la disponibilidad temporal de la información.
 
-La intervención es importante porque el periodo de alivios no constituye una perturbación simétrica ni constante: la serie cae durante los primeros meses y rebota cuando vencen los periodos de gracia. Las rampas permiten representar esas fases sin atribuirles un mecanismo causal. Las indicadoras mensuales recogen un patrón estacional estable, mientras que la tasa rezagada recoge información predictiva adicional. Su coeficiente se interpreta como asociación condicional del modelo y no como efecto causal de cambios en la tasa sobre la mora.
+# Conclusiones, límites y trabajo futuro {#sec-conclusiones}
 
-La evaluación muestra una mejora descriptiva frente a los referentes en todos los horizontes. No obstante, el contraste inferencial distingue dos situaciones. Frente al ingenuo estacional, los valores \(p\) ajustados por Holm son inferiores a 0,05 en los seis horizontes. Frente a ETS, no se rechaza la hipótesis nula. La falta de rechazo no prueba que ambos métodos sean equivalentes; indica que con 25 pares de errores por horizonte no se obtiene evidencia suficiente para establecer una menor pérdida esperada del ARIMA frente a ETS.
-
-La cobertura de los intervalos también exige cautela. Las bandas al 95 % cubren todos los valores de los horizontes dos a seis, pero las bandas al 80 % quedan por debajo de la cobertura nominal en horizontes cuatro a seis, especialmente con bootstrap. Los intervalos bootstrap son más estrechos y cubren menos observaciones que los gaussianos. Con solo 25 orígenes, cada observación cambia la cobertura en cuatro puntos porcentuales y los pronósticos solapados limitan la interpretación de las bandas aproximadas.
-
-La sensibilidad muestra que el orden de precisión se mantiene con ventana fija y en los dos tramos de evaluación. La ventaja frente a ETS es menor en el último tramo, por lo que la magnitud de la mejora no debe considerarse constante. El resultado es evidencia de desempeño en la muestra evaluada, no una garantía de precisión futura ni una prueba de superioridad universal.
-
-# 10. Conclusiones
-
-1. **Construcción y validación.** El índice mensual construido a partir de la cartera de consumo reproduce de forma muy cercana el indicador oficial en los 108 meses disponibles para comparación. La diferencia máxima absoluta es 0,0123 puntos porcentuales.
-
-2. **Comportamiento de la serie.** La mora presenta una perturbación marcada durante los alivios de 2020–2021, una estacionalidad mensual estable y una disminución recurrente en diciembre. El patrón de diciembre no desaparece al incluir castigos.
-
-3. **Especificación.** La especificación seleccionada es una regresión con errores ARIMA(1,1,0), rampas de caída y rebote corto, indicadoras mensuales y promedio de la tasa de interés de consumo rezagada seis, siete y ocho meses. El modelo pasa los diagnósticos de Ljung–Box en los rezagos 12 y 24, aunque no en el 36; esta limitación se reporta.
-
-4. **Precisión predictiva.** El modelo final obtiene menores RMSE y MASE que ETS y el ingenuo estacional en los seis horizontes. A seis meses, el RMSE es 0,456 pp, frente a 0,598 pp de ETS y 1,600 pp del ingenuo estacional.
-
-5. **Superioridad estadística.** Los contrastes unilaterales de Diebold–Mariano con ajuste de Holm respaldan menor pérdida cuadrática frente al ingenuo estacional en los seis horizontes. No se obtiene evidencia estadística de superioridad frente a ETS. Por tanto, la pregunta que exige superar ambos referentes simultáneamente no queda confirmada en sentido inferencial.
-
-6. **Incertidumbre.** Los intervalos gaussianos y bootstrap presentan coberturas diferentes. El bootstrap produce bandas más estrechas, pero con menor cobertura al 80 %. La cantidad de orígenes y el solapamiento de pronósticos limitan la precisión de las tasas empíricas de cobertura.
-
-7. **Implementación.** El repositorio se reprodujo en un clon limpio; se dispone de un informe parametrizado y una aplicación Shiny que reestima el modelo con fechas de corte y horizontes seleccionables. La implementación conserva auditoría de datos y de disponibilidad de la tasa.
-
-En conjunto, el modelo constituye una herramienta reproducible de seguimiento de corto plazo que mejora descriptivamente los referentes examinados y ofrece evidencia estadística de mejora frente al ingenuo estacional. No se concluye que supere estadísticamente a ETS ni que sus resultados deban sustituir los ejercicios de estrés o el juicio prudencial de la Superintendencia Financiera.
-
-# 11. Limitaciones
-
-- El histórico oficial utilizado para validar la serie termina en diciembre de 2023; la extensión posterior depende de la base abierta de cartera por producto.
-- Las bases pueden ser revisadas después de su publicación. Las consultas retrospectivas no equivalen a una evaluación con vintages históricos de datos.
-- La aplicación supone disponibilidad de la tasa del mes del origen. Los rezagos de publicación deben verificarse en un entorno operativo.
-- La evaluación utiliza 25 orígenes por horizonte. Los errores de varios pasos se solapan y pueden estar relacionados.
-- La prueba unilateral de Diebold–Mariano responde a una hipótesis direccional de menor pérdida del modelo final. La interpretación depende de que esa dirección se haya establecido en el protocolo, antes de examinar los resultados de evaluación.
-- La validación definitiva no incluye el ingenuo simple, aunque una comparación preliminar lo había favorecido frente al ingenuo estacional. Por ello no se puede extender la conclusión a ese referente.
-- El modelo pasa Ljung–Box en 12 y 24 rezagos, pero no en 36. La posible dependencia residual debe mantenerse en la interpretación de los intervalos.
-- La cobertura se estima con 25 observaciones por horizonte; sus proporciones tienen variabilidad muestral considerable.
-- La relación estimada entre la tasa y la mora es predictiva y condicional, no una identificación causal.
-
-# 12. Reproducibilidad y comandos de ejecución
-
-Desde la raíz del repositorio y con R, Quarto y las dependencias disponibles:
-
-```bash
-# Restaurar y ejecutar la cadena de análisis y validación
-Rscript ejecutar-todo.R
-
-# Renderizar el informe final integrado
-quarto render trabajo-final.qmd --to html
-
-# Renderizar la versión PDF
-quarto render trabajo-final.qmd --to pdf
-
-# Generar el informe parametrizado del H6
-quarto render consulta_mora.qmd --to html \
-  -P fecha_corte:2026-07-31 -P horizonte:6
-
-# Iniciar la aplicación Shiny
-Rscript -e 'shiny::runApp("app", host="0.0.0.0", port=8002, launch.browser=FALSE)'
+```{r}
+#| include: false
+frase_h <- function(h) {
+  r <- dplyr::filter(respuesta, h == !!h)
+  base <- paste0("A ", ifelse(h == 3, "tres", "seis"), " meses la respuesta es ", r$veredicto, ": el modelo ",
+                 ifelse(r$gana, "tiene menor MASE que los tres referentes", "no tiene menor MASE que los tres referentes"),
+                 " (", num(m_de("Modelo final", h), 3), " frente a ", num(m_de(mejor_ref(h), h), 3), " de ",
+                 nombre_min[mejor_ref(h)], ", el mejor referente)")
+  sig <- sapply(referentes, function(rf) dm_de(rf, h)$valor_p_holm < 0.05)
+  dm_txt <- if (all(sig)) ", y la diferencia es distinguible del ruido muestral frente a los tres" else
+    if (!any(sig)) ", pero la diferencia no es distinguible del ruido muestral frente a ninguno" else
+      paste0("; la diferencia es distinguible frente a ", paste(nombre_min[referentes[sig]], collapse = " y "),
+             " y no frente a ", paste(nombre_min[referentes[!sig]], collapse = " ni "))
+  cal <- ifelse(r$calibra, "; la cobertura de sus intervalos es compatible con el nivel nominal.",
+                "; la cobertura de sus intervalos sale de la banda de compatibilidad en algún nivel.")
+  gsub(" de el ", " del ", gsub(" a el ", " al ", paste0(base, dm_txt, cal)))
+}
 ```
 
-El informe final integrado carga las salidas de `datos/procesados/` generadas por `Rscript ejecutar-todo.R`. Si se ejecuta desde un clon nuevo, debe correrse primero la cadena integral. La versión HTML incorpora los recursos para facilitar su consulta; la versión PDF requiere un motor LaTeX compatible con XeLaTeX.
+La pregunta era si una regresión con errores ARIMA, con intervención por los alivios, efectos mensuales y la tasa rezagada, pronostica la mora de consumo a tres y seis meses con menor MASE que el naive, el naive estacional y ETS, como alerta para la Superintendencia. `r frase_h(3)` `r frase_h(6)` El error esperable del modelo es de `r num(m_de("Modelo final", 3, "rmse"), 2)` puntos porcentuales de RMSE a tres meses y `r num(m_de("Modelo final", 6, "rmse"), 2)` a seis, sobre un índice que en el periodo evaluado se movió entre `r num(min(serie$mora_pct[serie$fecha >= as.Date("2024-01-01")]), 2)` % y `r num(max(serie$mora_pct[serie$fecha >= as.Date("2024-01-01")]), 2)` %. Para la Superintendencia esto significa que `r ifelse(all(respuesta$veredicto == "afirmativa"), "el modelo puede usarse como alerta de corto plazo con un error conocido, como complemento de las pruebas de resistencia", "el modelo puede servir como alerta con un error conocido, pero su ventaja sobre los referentes sencillos no está demostrada en todos los casos; donde no lo está, un referente sencillo da una alerta comparable con menos mantenimiento")`.
 
-# 13. Contribuciones del equipo
+Los demás resultados sostienen esa respuesta. El índice construido con los saldos reproduce el indicador oficial con una diferencia máxima de `r formato(max_diferencia_icv, 4)` puntos en `r n_validacion_icv` meses. La serie tiene una caída y un rebote por los alivios de 2020 que se representan con dos rampas, y un patrón mensual estable, con diciembre por debajo de enero, que se representa con indicadoras fijas, justificadas con la prueba de Wald. La tasa de interés entra con seis meses de rezago y aporta información predictiva, que no debe leerse como un efecto causal.
 
-La documentación consultada identifica a los tres integrantes y registra el trabajo como una producción colaborativa, pero no contiene una distribución individual verificable de actividades. Para no atribuir tareas que no están documentadas, la asignación de contribuciones individuales debe ser confirmada por el equipo antes de entregar la versión definitiva.
+## Límites que vienen de los datos
 
-| Integrante | Contribuciones individuales |
+La validación del índice contra el oficial solo llega a diciembre de 2023; después el índice depende de la base abierta de cartera por producto. Las bases de la Superintendencia pueden revisarse después de publicadas, y la evaluación usa los datos de la fecha de descarga, no los que estaban disponibles en cada origen. La serie tiene 139 meses y un solo episodio de alivios, así que el efecto de la intervención se estima con un evento. El tramo de evaluación, de 2024 a 2026, es de descenso de la mora: el desempeño en una fase de aumento como la de 2022 y 2023 no quedó medido. Se supuso que la tasa del mes del origen está publicada al pronosticar.
+
+## Límites que vienen del método
+
+El modelo pasa Ljung–Box en los rezagos 12 y 24 con el entrenamiento, pero no en el 36, y con la muestra completa `r ifelse(all(lb$valor_p < 0.05), "rechaza en los tres rezagos", "rechaza en algún rezago")`. Los dos intervalos suponen innovaciones independientes, de modo que parte de la dependencia queda fuera de las bandas. Los intervalos condicionan a los coeficientes estimados y no incluyen su incertidumbre. La prueba de Diebold y Mariano tiene poca potencia con 25 pares por horizonte, y los pronósticos solapados hacen que la banda de compatibilidad de la cobertura sea aproximada. La especificación se fijó una vez con el entrenamiento inicial y no se volvió a elegir en cada origen, lo que protege la evaluación pero no permite que el modelo se adapte a cambios en la estructura.
+
+## Trabajo futuro
+
+La línea de continuación es evaluar el modelo sobre un tramo de aumento de la mora, con vintages de los datos. El trabajo responde cómo se comporta el modelo cuando la mora baja, pero la alerta que necesita la Superintendencia es la que anticipa un aumento, como el de 2022. Hacerlo requiere reconstruir la serie con las versiones publicadas en cada fecha y llevar el primer origen a 2021, con lo que el entrenamiento inicial se acorta y la intervención de 2020 queda en el borde de la muestra. Esa evaluación diría si la ventaja medida aquí se mantiene cuando más importa.
+
+# Contribuciones del equipo {.unnumbered}
+
+| Integrante | Contribuciones |
 |---|---|
-| Esteban Daza Palomino | Por confirmar por el equipo. |
-| Juan David Garro Arboleda | Por confirmar por el equipo. |
-| Sara Jurado Giraldo | Por confirmar por el equipo. |
+| Esteban Daza Palomino | Construcción del índice de mora y validación contra el indicador oficial; análisis exploratorio; solución hasta el diagnóstico: partición, transformación, orden de integración, identificación, estimación, intervención y tasa de interés; documento de análisis; revisión final del informe y de los scripts de validación y pronóstico. |
+| Juan David Garro Arboleda | Exploración de la relación entre mora y tasa de interés y modelos exploratorios; validación de origen móvil, bootstrap, Diebold y Mariano y sensibilidad; automatización de la ejecución completa. |
+| Sara Jurado Giraldo | Revisión de literatura, tabla comparativa y gestión bibliográfica; motor de consulta, informe parametrizado y aplicación Shiny; registro de dependencias con `renv`; integración del informe final. |
 
-# 14. Declaración de uso de inteligencia artificial
+# Declaración de uso de inteligencia artificial {.unnumbered}
 
 | Herramienta | Tarea | Alcance |
 |---|---|---|
 | ChatGPT | Búsqueda, revisión y redacción | Identificación y consulta de fuentes, extracción de resultados, elaboración y revisión de borradores, tabla comparativa y brecha. Los resultados corresponden a las publicaciones citadas. |
 | ChatGPT | Gestión bibliográfica y formato | Corrección de metadatos y codificación UTF-8, preparación del QMD y el BIB, y comprobación del renderizado de la revisión. |
 | ChatGPT | Recuperación del archivo fuente | Reconstrucción del QMD a partir del PDF definitivo y del BIB aportados por el equipo, con conservación del contenido y conversión de las citas a claves bibliográficas. |
-| ChatGPT | Consolidación metodológica | Revisión de coherencia entre los hitos, el protocolo implementado y las retroalimentaciones; armonización documental de los resultados. No se generaron nuevos resultados estadísticos. |
+| ChatGPT | Consolidación metodológica | Revisión de coherencia entre las entregas parciales y el protocolo implementado. |
+| Claude | Revisión de la redacción del informe. 
+
 
 # Referencias {.unnumbered}
 

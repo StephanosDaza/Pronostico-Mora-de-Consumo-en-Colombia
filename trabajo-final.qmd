@@ -1012,7 +1012,7 @@ La línea de continuación es evaluar el modelo sobre un tramo de aumento de la 
 
 # Declaración de uso de inteligencia artificial {.unnumbered}
 
-| Herramienta | Tarea | Alcance |
+| Herramienta. | Tarea. | Alcance. |
 |---|---|---|
 | ChatGPT | Búsqueda, revisión y redacción | Identificación y consulta de fuentes, extracción de resultados, elaboración y revisión de borradores, tabla comparativa y brecha. Los resultados corresponden a las publicaciones citadas. |
 | ChatGPT | Gestión bibliográfica y formato | Corrección de metadatos y codificación UTF-8, preparación del QMD y el BIB, y comprobación del renderizado de la revisión. |

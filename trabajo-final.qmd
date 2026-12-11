@@ -1009,6 +1009,7 @@ La línea de continuación es evaluar el modelo sobre un tramo de aumento de la 
 | Juan David Garro Arboleda | Exploración de la relación entre mora y tasa de interés y modelos exploratorios; validación de origen móvil, bootstrap, Diebold y Mariano y sensibilidad; automatización de la ejecución completa. |
 | Sara Jurado Giraldo | Revisión de literatura, tabla comparativa y gestión bibliográfica; motor de consulta, informe parametrizado y aplicación Shiny; registro de dependencias con `renv`; integración del informe final. |
 
+
 # Declaración de uso de inteligencia artificial {.unnumbered}
 
 | Herramienta | Tarea | Alcance |
@@ -1017,7 +1018,9 @@ La línea de continuación es evaluar el modelo sobre un tramo de aumento de la 
 | ChatGPT | Gestión bibliográfica y formato | Corrección de metadatos y codificación UTF-8, preparación del QMD y el BIB, y comprobación del renderizado de la revisión. |
 | ChatGPT | Recuperación del archivo fuente | Reconstrucción del QMD a partir del PDF definitivo y del BIB aportados por el equipo, con conservación del contenido y conversión de las citas a claves bibliográficas. |
 | ChatGPT | Consolidación metodológica | Revisión de coherencia entre las entregas parciales y el protocolo implementado. |
-| Claude | Revisión de la redacción del informe. 
+| Claude | Revisión de estilo y redacción | Revisión de la claridad, coherencia y estructura de los textos previamente elaborados por el equipo en el informe final, sin generación de contenido académico nuevo ni modificación de las decisiones metodológicas. |
+| GitHub Copilot | Optimización de código y asistencia técnica | Optimización puntual de fragmentos de código existentes y propuesta de alternativas ante dificultades en la ejecución de comandos desde la terminal de GitHub Codespaces. Las modificaciones incorporadas fueron revisadas por el equipo y verificadas mediante la ejecución del código. |
+
 
 
 # Referencias {.unnumbered}
